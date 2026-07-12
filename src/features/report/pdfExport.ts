@@ -46,7 +46,7 @@ export function exportToPDF(state: AgentState) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184); // Slate 400
-    doc.text(`Antigravity Research Terminal  |  Ticker: ${ticker}`, 15, pageHeight - 10);
+    doc.text(`Intvester Research Terminal  |  Ticker: ${ticker}`, 15, pageHeight - 10);
     doc.text(`Generated on ${dateStr}  |  Confidential`, pageWidth - 65, pageHeight - 10);
     doc.setTextColor(originalColor);
   };
@@ -72,7 +72,7 @@ export function exportToPDF(state: AgentState) {
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(9);
   doc.text(`Publish Date: ${dateStr}`, pageWidth - 60, 18);
-  doc.text('Analyst: Antigravity AI Agent System', pageWidth - 77, 26);
+  doc.text('Analyst: Intvester AI Agent System', pageWidth - 77, 26);
 
   // Recommendation Badge block
   y = 52;
@@ -346,5 +346,5 @@ export function exportToPDF(state: AgentState) {
   }
 
   // Save PDF
-  doc.save(`Antigravity_Research_${ticker}_${dateStr.replace(/ /g, '_')}.pdf`);
+  doc.save(`Intvester_Research_${ticker}_${dateStr.replace(/ /g, '_')}.pdf`);
 }

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Antigravity Research Terminal | Institutional-Grade Investment Platform",
+  title: "Intvester | Institutional-Grade Investment Platform",
   description: "AI-powered investment research terminal combining deterministic financial analysis, technical charting, and multi-agent synthesis.",
 };
 

@@ -199,7 +199,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             className="flex items-center gap-2.5 cursor-pointer hover:opacity-80 transition min-w-[180px]"
           >
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-[0_0_15px_rgba(6,182,212,0.25)]">
-              A
+              I
             </div>
             {isSidebarExpanded && (
               <div className="flex flex-col">
@@ -268,14 +268,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <span className="text-[10px] text-slate-500 font-bold">VERSION 1.0.0</span>
                 <ThemeToggle />
               </div>
-              <a 
-                href="https://github.com/Aditya1787/Investment-App" 
-                target="_blank" 
-                rel="noreferrer"
-                className="w-full flex items-center justify-center gap-2 py-2 border border-slate-800 hover:bg-slate-900 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition"
-              >
-                View GitHub
-              </a>
             </>
           ) : (
             <div className="flex justify-center">

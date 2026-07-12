@@ -56,35 +56,17 @@ export default function SettingsPage() {
           {/* Theme card */}
           <div className="premium-card space-y-4">
             <h3 className="text-lg font-bold text-white flex items-center gap-2">
-              <Sun className="w-5 h-5 text-yellow-400" />
+              <Moon className="w-5 h-5 text-cyan-400" />
               Theme Configuration
             </h3>
             <p className="text-xs text-slate-400 font-light">
-              Toggle between Dark Mode (Bloomberg-Terminal look) and Light Mode (Vercel-Minimal dashboard).
+              Theme toggle is disabled. Intvester is permanently optimized for Dark Mode to deliver institutional information density.
             </p>
-            <div className="flex gap-4 pt-2">
-              <button
-                onClick={() => { if (theme !== 'light') toggleTheme(); }}
-                className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border text-sm font-semibold transition cursor-pointer ${
-                  theme === 'light' 
-                    ? 'border-blue-500 bg-blue-500/10 text-blue-400 font-bold' 
-                    : 'border-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                <Sun className="w-4 h-4" />
-                Light Mode
-              </button>
-              <button
-                onClick={() => { if (theme !== 'dark') toggleTheme(); }}
-                className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border text-sm font-semibold transition cursor-pointer ${
-                  theme === 'dark' 
-                    ? 'border-blue-500 bg-blue-500/10 text-blue-400 font-bold' 
-                    : 'border-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
+            <div className="flex gap-4 pt-2 select-none">
+              <div className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-cyan-500 bg-cyan-500/10 text-cyan-400 font-bold">
                 <Moon className="w-4 h-4" />
-                Dark Mode
-              </button>
+                Dark Mode Enabled (Default)
+              </div>
             </div>
           </div>
 
