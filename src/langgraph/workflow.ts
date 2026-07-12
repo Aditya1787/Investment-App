@@ -114,6 +114,16 @@ export class ResearchWorkflow {
       };
     }
 
+    // Step 5: Run SWOT Analysis Agent
+    try {
+      console.log(`Executing SWOT Analysis Agent...`);
+      state.swotAnalysis = await Agents.swotAgent(state);
+      console.log(`SWOT Analysis complete.`);
+    } catch (err: any) {
+      console.error(`SWOT Agent error:`, err);
+      state.errors.push(`SWOT Agent failed: ${err.message || err}`);
+    }
+
     return state;
   }
 }

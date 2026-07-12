@@ -467,22 +467,97 @@ export default function ResearchDashboard() {
                       {/* SWOT Grid */}
                       <div className="premium-card space-y-4">
                         <h3 className="text-xs font-bold text-white uppercase tracking-wider">SWOT Analysis Matrix</h3>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 space-y-1 select-none">
-                            <h4 className="font-bold text-emerald-400 text-sm">Strengths</h4>
-                            <p className="text-xs text-slate-450 font-light">Leader in market capitalization, excellent cash reserves & operating margin thresholds.</p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {/* Strengths */}
+                          <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 space-y-3 select-none">
+                            <h4 className="font-bold text-emerald-400 text-sm flex items-center gap-1.5 uppercase">
+                              <CheckCircle className="w-4 h-4 shrink-0" />
+                              Strengths
+                            </h4>
+                            <div className="space-y-3.5 max-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
+                              {(data.swotAnalysis?.strengths || []).map((item: any, idx: number) => (
+                                <div key={idx} className="space-y-1 text-xs">
+                                  <div className="flex justify-between items-center gap-2">
+                                    <span className="font-extrabold text-white text-[11px] leading-tight">{item.title}</span>
+                                    <span className="text-[8px] font-bold text-emerald-400 bg-emerald-950/40 px-1 py-0.5 rounded border border-emerald-800/30 shrink-0">{item.confidence}%</span>
+                                  </div>
+                                  <p className="text-slate-400 font-light text-[10px] leading-relaxed">{item.explanation}</p>
+                                  <div className="text-[9px] text-slate-500 flex justify-between pt-0.5 font-bold">
+                                    <span>Evidence: <span className="text-slate-400 font-light">{item.evidence}</span></span>
+                                    <span className="uppercase tracking-wider shrink-0 text-slate-600">{item.source}</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                          <div className="p-4 rounded-xl border border-rose-500/20 bg-rose-500/5 space-y-1 select-none">
-                            <h4 className="font-bold text-rose-400 text-sm">Weaknesses</h4>
-                            <p className="text-xs text-slate-455 font-light">Elevated valuation multiple P/E ratios relative to historic baseline indexes.</p>
+
+                          {/* Weaknesses */}
+                          <div className="p-4 rounded-xl border border-rose-500/20 bg-rose-500/5 space-y-3 select-none">
+                            <h4 className="font-bold text-rose-400 text-sm flex items-center gap-1.5 uppercase">
+                              <AlertTriangle className="w-4 h-4 shrink-0" />
+                              Weaknesses
+                            </h4>
+                            <div className="space-y-3.5 max-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
+                              {(data.swotAnalysis?.weaknesses || []).map((item: any, idx: number) => (
+                                <div key={idx} className="space-y-1 text-xs">
+                                  <div className="flex justify-between items-center gap-2">
+                                    <span className="font-extrabold text-white text-[11px] leading-tight">{item.title}</span>
+                                    <span className="text-[8px] font-bold text-rose-400 bg-rose-950/40 px-1 py-0.5 rounded border border-rose-800/30 shrink-0">{item.confidence}%</span>
+                                  </div>
+                                  <p className="text-slate-400 font-light text-[10px] leading-relaxed">{item.explanation}</p>
+                                  <div className="text-[9px] text-slate-500 flex justify-between pt-0.5 font-bold">
+                                    <span>Evidence: <span className="text-slate-400 font-light">{item.evidence}</span></span>
+                                    <span className="uppercase tracking-wider shrink-0 text-slate-600">{item.source}</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                          <div className="p-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5 space-y-1 select-none">
-                            <h4 className="font-bold text-cyan-400 text-sm">Opportunities</h4>
-                            <p className="text-xs text-slate-460 font-light">Workflow pipeline model expansion and technical launches into concurrent sectors.</p>
+
+                          {/* Opportunities */}
+                          <div className="p-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5 space-y-3 select-none">
+                            <h4 className="font-bold text-cyan-400 text-sm flex items-center gap-1.5 uppercase">
+                              <Sparkles className="w-4 h-4 shrink-0" />
+                              Opportunities
+                            </h4>
+                            <div className="space-y-3.5 max-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
+                              {(data.swotAnalysis?.opportunities || []).map((item: any, idx: number) => (
+                                <div key={idx} className="space-y-1 text-xs">
+                                  <div className="flex justify-between items-center gap-2">
+                                    <span className="font-extrabold text-white text-[11px] leading-tight">{item.title}</span>
+                                    <span className="text-[8px] font-bold text-cyan-400 bg-cyan-950/40 px-1 py-0.5 rounded border border-cyan-800/30 shrink-0">{item.confidence}%</span>
+                                  </div>
+                                  <p className="text-slate-400 font-light text-[10px] leading-relaxed">{item.explanation}</p>
+                                  <div className="text-[9px] text-slate-500 flex justify-between pt-0.5 font-bold">
+                                    <span>Evidence: <span className="text-slate-400 font-light">{item.evidence}</span></span>
+                                    <span className="uppercase tracking-wider shrink-0 text-slate-600">{item.source}</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                          <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 space-y-1 select-none">
-                            <h4 className="font-bold text-amber-400 text-sm">Threats</h4>
-                            <p className="text-xs text-slate-465 font-light">Regulatory constraints, competitive pricing shifts, supply chain constraints.</p>
+
+                          {/* Threats */}
+                          <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 space-y-3 select-none">
+                            <h4 className="font-bold text-amber-400 text-sm flex items-center gap-1.5 uppercase">
+                              <ShieldAlert className="w-4 h-4 shrink-0" />
+                              Threats
+                            </h4>
+                            <div className="space-y-3.5 max-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
+                              {(data.swotAnalysis?.threats || []).map((item: any, idx: number) => (
+                                <div key={idx} className="space-y-1 text-xs">
+                                  <div className="flex justify-between items-center gap-2">
+                                    <span className="font-extrabold text-white text-[11px] leading-tight">{item.title}</span>
+                                    <span className="text-[8px] font-bold text-amber-400 bg-amber-950/40 px-1 py-0.5 rounded border border-amber-800/30 shrink-0">{item.confidence}%</span>
+                                  </div>
+                                  <p className="text-slate-400 font-light text-[10px] leading-relaxed">{item.explanation}</p>
+                                  <div className="text-[9px] text-slate-500 flex justify-between pt-0.5 font-bold">
+                                    <span>Evidence: <span className="text-slate-400 font-light">{item.evidence}</span></span>
+                                    <span className="uppercase tracking-wider shrink-0 text-slate-600">{item.source}</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       </div>

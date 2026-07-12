@@ -72,6 +72,21 @@ export interface AgentState {
     bearCase: string;
   };
 
+  swotAnalysis?: {
+    strengths: SwotItem[];
+    weaknesses: SwotItem[];
+    opportunities: SwotItem[];
+    threats: SwotItem[];
+  };
+
   // Errors logged during execution
   errors: string[];
+}
+
+export interface SwotItem {
+  title: string;
+  explanation: string;
+  evidence: string;
+  confidence: number;
+  source: string;
 }
