@@ -224,7 +224,7 @@ export default function HistoryPage() {
             <div
               key={item.symbol + idx}
               onClick={() => handleNavigate(item.symbol)}
-              className="flex items-center justify-between p-5 hover:bg-slate-800/10 transition cursor-pointer group"
+              className="flex flex-col sm:flex-row sm:items-center justify-between p-5 gap-4 hover:bg-slate-800/10 transition cursor-pointer group"
             >
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-xl bg-slate-800/60 border border-slate-700 flex items-center justify-center text-slate-400 group-hover:text-cyan-400 group-hover:border-cyan-500/20 transition font-black text-sm select-none">

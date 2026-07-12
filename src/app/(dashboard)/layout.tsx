@@ -286,13 +286,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* Sticky Header */}
         <header className="h-[72px] border-b border-custom bg-slate-950/80 backdrop-blur-md sticky top-0 z-20 flex items-center justify-between px-4 md:px-8 select-none">
           {/* Left: Breadcrumbs */}
-          <div className="flex items-center gap-2 text-xs md:text-sm font-semibold">
+          <div className="flex items-center gap-1.5 text-[10px] md:text-sm font-semibold overflow-x-auto whitespace-nowrap pr-2 scrollbar-none max-w-[55%] md:max-w-none">
             {activeBreadcrumbs.map((crumb, idx) => (
               <React.Fragment key={crumb.href}>
-                {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-600" />}
+                {idx > 0 && <ChevronRight className="w-3 h-3 text-slate-600 shrink-0" />}
                 <button
                   onClick={() => router.push(crumb.href)}
-                  className={`hover:text-white transition cursor-pointer ${
+                  className={`hover:text-white transition cursor-pointer shrink-0 ${
                     idx === activeBreadcrumbs.length - 1 ? 'text-white font-bold' : 'text-slate-500'
                   }`}
                 >
@@ -351,7 +351,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
 
         {/* Scrollable Content Container */}
-        <main className="flex-1 flex flex-col overflow-y-auto">
+        <main className="flex-1 flex flex-col overflow-y-auto pb-20 md:pb-0">
           {children}
         </main>
       </div>
