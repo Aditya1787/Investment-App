@@ -75,12 +75,12 @@ export default function HomePage() {
     
     // Check if the query itself is a symbol suggestion or ticker
     const uppercaseQuery = query.toUpperCase().trim();
-    router.push(`/dashboard/${uppercaseQuery}`);
+    router.push(`/research/${uppercaseQuery}`);
     toast.success(`Initializing research workflow for ${uppercaseQuery}`);
   };
 
   const handleSelectSuggestion = (symbol: string) => {
-    router.push(`/dashboard/${symbol.toUpperCase()}`);
+    router.push(`/research/${symbol.toUpperCase()}`);
     toast.success(`Initializing research workflow for ${symbol.toUpperCase()}`);
   };
 
