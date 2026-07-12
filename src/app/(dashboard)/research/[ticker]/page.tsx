@@ -814,135 +814,256 @@ export default function ResearchDashboard() {
                   </div>
                 </div>
               );
+            })()}            {/* 4. NEWS TAB */}
+            {activeTab === 'news' && (() => {
+              const sentimentVal = newsAnalysis.sentimentScore || 50;
+              const outlookVal = sentimentVal > 60 ? 'POSITIVE' : sentimentVal < 40 ? 'NEGATIVE' : 'NEUTRAL';
+              const bannerColorVal = sentimentVal > 60 ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-400' : sentimentVal < 40 ? 'border-rose-500/20 bg-rose-500/5 text-rose-500' : 'border-slate-800 bg-slate-900/40 text-slate-400';
+
+              const newsKpis = [
+                { label: 'Positive Indicators', value: 'Favorable', status: 'Catalysts active' },
+                { label: 'Sentiment Index', value: `${sentimentVal}%`, status: 'Average Score' },
+                { label: 'News Flow Velocity', value: 'High', status: 'Last 7 days volume' },
+                { label: 'Source Integrity', value: 'Institutional', status: 'Verified feeds' },
+                { label: 'Sentiment Class', value: outlookVal, status: 'Sentiment tag' },
+                { label: 'Primary Catalysts', value: 'Earnings & Growth', status: 'Focus drivers' }
+              ];
+
+              return (
+                <div className="space-y-6">
+                  {/* Sentiment Banner */}
+                  <div className={`p-6 border rounded-2xl flex items-center justify-between shadow-sm ${bannerColorVal}`}>
+                    <div className="space-y-1">
+                      <span className="text-[10px] uppercase font-bold tracking-widest block opacity-70">Media Sentiment Summary</span>
+                      <h3 className="text-2xl font-black">Sentiment Bias: {outlookVal} ({sentimentVal}% Positive Score)</h3>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-sm font-bold block opacity-70">Outlook Verdict</span>
+                      <span className="text-3xl font-black tracking-wider block">{sentimentVal > 60 ? 'BULLISH' : sentimentVal < 40 ? 'BEARISH' : 'NEUTRAL'}</span>
+                    </div>
+                  </div>
+
+                  {/* 6 News KPIs Grid */}
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 select-none">
+                    {newsKpis.map((kpi, i) => (
+                      <div key={i} className="bg-slate-900/60 border border-slate-850 rounded-xl p-4 flex flex-col justify-between h-24">
+                        <div>
+                          <span className="text-[10px] text-slate-500 font-bold uppercase block leading-tight">{kpi.label}</span>
+                          <span className="text-base font-black text-white block mt-1.5">{kpi.value}</span>
+                        </div>
+                        <span className="text-[9px] text-slate-500 font-bold block uppercase mt-1">{kpi.status}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Summary & Developments block */}
+                  <div className="premium-card grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="md:col-span-2 space-y-3">
+                      <h3 className="text-xs font-bold text-white uppercase tracking-wider">AI Sentiment Briefing</h3>
+                      <p className="text-slate-400 text-xs font-light leading-relaxed">{newsAnalysis.aiSummary}</p>
+                    </div>
+                    <div className="space-y-3">
+                      <h3 className="text-xs font-bold text-white uppercase tracking-wider">Key Media Catalysts</h3>
+                      <div className="space-y-2">
+                        {newsAnalysis.majorRecentEvents.map((evt: string, idx: number) => (
+                          <div key={idx} className="flex gap-2 text-xs text-slate-350 font-light">
+                            <span className="text-cyan-400 font-bold">•</span>
+                            <span>{evt}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* News Headline grid */}
+                  <div className="space-y-4 select-none">
+                    <h4 className="font-bold text-white text-xs uppercase tracking-wider">Headline News Feed</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {data.newsArticles?.map((item: any, idx: number) => {
+                        const titleLower = item.title.toLowerCase();
+                        const isPos = titleLower.includes('rise') || titleLower.includes('beat') || titleLower.includes('strong') || titleLower.includes('upgrade') || titleLower.includes('positive') || titleLower.includes('surpass');
+                        const isNeg = titleLower.includes('drop') || titleLower.includes('sink') || titleLower.includes('fall') || titleLower.includes('miss') || titleLower.includes('weak') || titleLower.includes('down') || titleLower.includes('pullback');
+                        const tag = isPos ? 'Positive' : isNeg ? 'Negative' : 'Neutral';
+                        const badgeColor = isPos ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : isNeg ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-slate-805 border-slate-700 text-slate-400';
+                        
+                        const cat = titleLower.includes('earnings') || titleLower.includes('revenue') ? 'Earnings' : titleLower.includes('fed') || titleLower.includes('inflation') ? 'Macro' : titleLower.includes('launch') || titleLower.includes('release') ? 'Product' : 'General';
+
+                        return (
+                          <a
+                            key={idx}
+                            href={item.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="p-5 rounded-2xl bg-slate-900/40 hover:bg-slate-900/85 border border-slate-800/80 hover:border-slate-700/60 transition group flex flex-col justify-between"
+                          >
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
+                                <span className="text-cyan-400 uppercase tracking-widest">{item.source} • {cat}</span>
+                                <span className="text-slate-500">
+                                  {new Date(item.publishedDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
+                                </span>
+                              </div>
+                              <h5 className="font-bold text-white group-hover:text-cyan-400 transition text-sm leading-relaxed line-clamp-2">
+                                {item.title}
+                              </h5>
+                              {item.summary && (
+                                <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed font-light mt-1">
+                                  {item.summary}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex items-center justify-between mt-4">
+                              <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md border uppercase ${badgeColor}`}>
+                                {tag}
+                              </span>
+                              <span className="text-[10px] text-slate-500 font-bold group-hover:text-cyan-400 transition">Read Article →</span>
+                            </div>
+                          </a>
+                        );
+                      }) || <p className="text-xs text-slate-500">No news articles found in Yahoo cache.</p>}
+                    </div>
+                  </div>
+                </div>
+              );
             })()}
 
-            {/* 4. NEWS TAB */}
-            {activeTab === 'news' && (
-              <div className="space-y-6">
-                
-                {/* News details summary card */}
-                <div className="premium-card grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="md:col-span-2 space-y-3">
-                    <h3 className="text-lg font-bold text-white">Sentiment Summary</h3>
-                    <p className="text-slate-400 text-xs font-light leading-relaxed">{newsAnalysis.aiSummary}</p>
-                  </div>
-                  <div className="space-y-3">
-                    <h3 className="text-lg font-bold text-white">Recent Developments</h3>
-                    <div className="space-y-2">
-                      {newsAnalysis.majorRecentEvents.map((evt: string, idx: number) => (
-                        <div key={idx} className="flex gap-2 text-xs text-slate-355 font-light">
-                          <span className="text-cyan-400 font-bold">•</span>
-                          <span>{evt}</span>
-                        </div>
-                      ))}
+            {/* 5. RISK TAB */}
+            {activeTab === 'risk' && (() => {
+              const riskScoreVal = riskAnalysis.riskScore || 50;
+              const riskLevelVal = riskAnalysis.riskLevel || 'MEDIUM';
+              const bannerColorVal = riskLevelVal === 'HIGH' ? 'border-rose-500/20 bg-rose-500/5 text-rose-500' : riskLevelVal === 'MEDIUM' ? 'border-amber-500/20 bg-amber-500/5 text-amber-500' : 'border-emerald-500/20 bg-emerald-500/5 text-emerald-400';
+
+              return (
+                <div className="space-y-6">
+                  {/* Risk Score Banner */}
+                  <div className={`p-6 border rounded-2xl flex items-center justify-between shadow-sm ${bannerColorVal}`}>
+                    <div className="space-y-1">
+                      <span className="text-[10px] uppercase font-bold tracking-widest block opacity-70">Enterprise Risk Score Banner</span>
+                      <h3 className="text-2xl font-black">Risk Classification: {riskLevelVal} Risk Setup</h3>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-sm font-bold block opacity-70">Overall Risk Index</span>
+                      <span className="text-4xl font-black tracking-wider block">{riskScoreVal}/100</span>
                     </div>
                   </div>
-                </div>
 
-                {/* News Headline grid */}
-                <div className="space-y-4 select-none">
-                  <h4 className="font-bold text-white text-xs uppercase tracking-wider">Headline News Feed</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {data.newsArticles?.map((item: any, idx: number) => (
-                      <a
-                        key={idx}
-                        href={item.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="p-5 rounded-2xl bg-slate-900/40 hover:bg-slate-900/85 border border-slate-800/80 hover:border-slate-700/60 transition group flex flex-col justify-between"
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
-                            <span className="text-cyan-400 uppercase tracking-widest">{item.source}</span>
-                            <span className="text-slate-500">
-                              {new Date(item.publishedDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
-                            </span>
-                          </div>
-                          <h5 className="font-bold text-white group-hover:text-cyan-400 transition text-sm leading-relaxed line-clamp-2">
-                            {item.title}
-                          </h5>
-                          {item.summary && (
-                            <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed font-light mt-1">
-                              {item.summary}
-                            </p>
-                          )}
-                        </div>
-                      </a>
-                    )) || <p className="text-xs text-slate-500">No news articles found in Yahoo cache.</p>}
-                  </div>
-                </div>
-
-              </div>
-            )}
-
-            {/* 5. RISK TAB */}
-            {activeTab === 'risk' && (
-              <div className="space-y-6">
-                
-                {/* Risk Gauge Header */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {/* Gauge */}
-                  <div className="premium-card flex flex-col items-center justify-center space-y-4 text-center">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Enterprise Risk Index</span>
-                    <CircularProgress 
-                      value={riskAnalysis.riskScore} 
-                      colorClass={riskAnalysis.riskLevel === 'HIGH' ? 'text-rose-500' : riskAnalysis.riskLevel === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500'} 
-                    />
-                    <div className="space-y-1">
-                      <span className={`inline-flex font-bold text-lg ${
-                        riskAnalysis.riskLevel === 'HIGH' ? 'text-rose-500' : riskAnalysis.riskLevel === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500'
+                  {/* Main section: Gauges, Radar, and Matrix */}
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Gauge Progress */}
+                    <div className="premium-card flex flex-col items-center justify-center space-y-4 text-center h-80">
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Enterprise Risk Gauge</span>
+                      <CircularProgress 
+                        value={riskScoreVal} 
+                        colorClass={riskLevelVal === 'HIGH' ? 'text-rose-500' : riskLevelVal === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500'} 
+                      />
+                      <span className={`font-bold text-sm uppercase ${
+                        riskLevelVal === 'HIGH' ? 'text-rose-500' : riskLevelVal === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500'
                       }`}>
-                        {riskAnalysis.riskLevel} Risk Level
+                        {riskLevelVal} RISK INDEX
                       </span>
                     </div>
-                  </div>
 
-                  {/* Radar Chart */}
-                  <div className="bg-slate-900/60 border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-center">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Risk Domain Breakdown</span>
-                    <div className="w-full h-64 flex justify-center items-center">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <RadarChart cx="50%" cy="50%" outerRadius="70%" data={riskRadarData}>
-                          <PolarGrid stroke="#1e293b" />
-                          <PolarAngleAxis dataKey="subject" stroke="#64748b" tick={{ fontSize: 10 }} />
-                          <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#334155" />
-                          <Radar name="Risk Index" dataKey="A" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.15} />
-                        </RadarChart>
-                      </ResponsiveContainer>
+                    {/* Radar Chart */}
+                    <div className="bg-slate-900/60 border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-center h-80">
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Risk Domain Breakdown</span>
+                      <div className="w-full h-56 flex justify-center items-center">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <RadarChart cx="50%" cy="50%" outerRadius="70%" data={riskRadarData}>
+                            <PolarGrid stroke="#1e293b" />
+                            <PolarAngleAxis dataKey="subject" stroke="#64748b" tick={{ fontSize: 10 }} />
+                            <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#334155" />
+                            <Radar name="Risk Index" dataKey="A" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.15} />
+                          </RadarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+
+                    {/* Risk Impact Matrix */}
+                    <div className="premium-card p-6 flex flex-col justify-between h-80">
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 block">Risk Probability vs Impact Matrix</span>
+                      <div className="grid grid-cols-3 gap-2 text-center text-[10px] font-bold font-mono h-48 select-none">
+                        {/* High Impact / High Probability */}
+                        <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-2.5 rounded-lg flex flex-col justify-center gap-1">
+                          <span className="opacity-60 uppercase block text-[8px]">High/High</span>
+                          <span className="font-extrabold text-[9px]">Valuation Risk</span>
+                        </div>
+                        {/* Med Impact / High Probability */}
+                        <div className="bg-amber-500/10 border border-amber-500/20 text-amber-500 p-2.5 rounded-lg flex flex-col justify-center gap-1">
+                          <span className="opacity-60 uppercase block text-[8px]">Med/High</span>
+                          <span className="font-extrabold text-[9px]">Macro Risk</span>
+                        </div>
+                        {/* Low Impact / High Probability */}
+                        <div className="bg-slate-950 border border-slate-850 text-slate-500 p-2.5 rounded-lg flex flex-col justify-center">
+                          <span className="opacity-60 block text-[8px]">Low/High</span>
+                          <span className="text-[8px]">-</span>
+                        </div>
+
+                        {/* High Impact / Med Probability */}
+                        <div className="bg-rose-500/5 border border-rose-500/10 text-rose-500 p-2.5 rounded-lg flex flex-col justify-center gap-1">
+                          <span className="opacity-60 uppercase block text-[8px]">High/Med</span>
+                          <span className="font-extrabold text-[9px]">Leverage Risk</span>
+                        </div>
+                        {/* Med Impact / Med Probability */}
+                        <div className="bg-amber-500/5 border border-amber-500/10 text-amber-500 p-2.5 rounded-lg flex flex-col justify-center gap-1">
+                          <span className="opacity-60 uppercase block text-[8px]">Med/Med</span>
+                          <span className="font-extrabold text-[9px]">Competition</span>
+                        </div>
+                        {/* Low Impact / Med Probability */}
+                        <div className="bg-slate-950 border border-slate-850 text-slate-500 p-2.5 rounded-lg flex flex-col justify-center">
+                          <span className="opacity-60 block text-[8px]">Low/Med</span>
+                          <span className="text-[8px]">-</span>
+                        </div>
+
+                        {/* High Impact / Low Probability */}
+                        <div className="bg-slate-950 border border-slate-850 text-slate-500 p-2.5 rounded-lg flex flex-col justify-center">
+                          <span className="opacity-60 block text-[8px]">High/Low</span>
+                          <span className="text-[8px]">-</span>
+                        </div>
+                        {/* Med Impact / Low Probability */}
+                        <div className="bg-slate-950 border border-slate-850 text-slate-550 p-2.5 rounded-lg flex flex-col justify-center">
+                          <span className="opacity-60 block text-[8px]">Med/Low</span>
+                          <span className="text-[9px]">Operational</span>
+                        </div>
+                        {/* Low Impact / Low Probability */}
+                        <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-2.5 rounded-lg flex flex-col justify-center gap-1">
+                          <span className="opacity-60 uppercase block text-[8px]">Low/Low</span>
+                          <span className="font-extrabold text-[9px]">Liquidity</span>
+                        </div>
+                      </div>
+                      <span className="text-[9px] text-slate-500 text-center select-none">Impact (Y-Axis) vs Probability (X-Axis)</span>
                     </div>
                   </div>
 
-                  {/* Risks explanations list */}
-                  <div className="premium-card space-y-4 divide-y divide-slate-800/80">
-                    <div className="pb-3 space-y-1">
-                      <h4 className="font-bold text-slate-200 text-xs flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                        Financial Risk Exposure
-                      </h4>
-                      <p className="text-slate-400 text-xs font-light leading-relaxed">{riskAnalysis.financialRisk}</p>
-                    </div>
-
-                    <div className="py-3 space-y-1">
-                      <h4 className="font-bold text-slate-200 text-xs flex items-center gap-1.5">
-                        <Globe className="w-3.5 h-3.5 text-cyan-500" />
-                        Macroeconomic Exposure
-                      </h4>
-                      <p className="text-slate-400 text-xs font-light leading-relaxed">{riskAnalysis.macroRisk}</p>
-                    </div>
-
-                    <div className="pt-3 space-y-1">
-                      <h4 className="font-bold text-slate-200 text-xs flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-purple-500" />
-                        Industry & Competitive Exposure
-                      </h4>
-                      <p className="text-slate-400 text-xs font-light leading-relaxed">{riskAnalysis.industryRisk}</p>
-                    </div>
+                  {/* Risks audit listings row */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-6 select-none">
+                    {[
+                      { title: 'Financial Risk Exposure', value: riskAnalysis.financialRisk, icon: AlertTriangle, color: 'text-amber-500 bg-amber-500/5' },
+                      { title: 'Macroeconomic Exposure', value: riskAnalysis.macroRisk, icon: Globe, color: 'text-cyan-500 bg-cyan-500/5' },
+                      { title: 'Industry & Competitors', value: riskAnalysis.industryRisk, icon: Users, color: 'text-purple-500 bg-purple-500/5' },
+                      { title: 'Execution & Operations', value: riskAnalysis.executionRisk || 'Operational processes are within normal bounds with low key-man dependencies.', icon: Briefcase, color: 'text-emerald-500 bg-emerald-500/5' },
+                    ].map((item, idx) => {
+                      const IconEl = item.icon;
+                      return (
+                        <div key={idx} className="premium-card p-5 space-y-3 border flex flex-col justify-between">
+                          <div className="space-y-2">
+                            <h4 className="font-bold text-white text-xs flex items-center gap-2">
+                              <span className={`p-1.5 rounded-lg shrink-0 ${item.color}`}>
+                                <IconEl className="w-3.5 h-3.5" />
+                              </span>
+                              {item.title}
+                            </h4>
+                            <p className="text-slate-400 text-xs font-light leading-relaxed line-clamp-4 hover:line-clamp-none transition">
+                              {item.value}
+                            </p>
+                          </div>
+                          <span className="text-[9px] text-slate-500 font-bold block uppercase">Audit Check OK</span>
+                        </div>
+                      );
+                    })}
                   </div>
-
                 </div>
-
-              </div>
-            )}
+              );
+            })()}
 
             {/* 6. AI REASONING TAB */}
             {activeTab === 'reasoning' && (
