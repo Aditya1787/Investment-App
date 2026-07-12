@@ -2,25 +2,134 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --background-secondary: #f4f4f5;
+  --card: #ffffff;
+  --card-hover: #f4f4f5;
+  --border: rgba(9, 9, 11, 0.08);
+  --foreground: #09090b;
+  --foreground-secondary: #27272a;
+  --foreground-muted: #71717a;
+  
+  --border-radius-button: 12px;
+  --border-radius-card: 18px;
+  --border-radius-input: 14px;
+  --border-radius-modal: 28px;
+  
+  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.05);
+  --shadow-card-hover: 0 15px 40px rgba(0, 0, 0, 0.08);
+  --shadow-button: 0 10px 25px rgba(37, 99, 235, 0.15);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.dark {
+  --background: #09090b;
+  --background-secondary: #111827;
+  --card: #18181b;
+  --card-hover: #27272a;
+  --border: #2e2e32;
+  --foreground: #ffffff;
+  --foreground-secondary: #d4d4d8;
+  --foreground-muted: #a1a1aa;
+  
+  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.25);
+  --shadow-card-hover: 0 15px 40px rgba(0, 0, 0, 0.35);
+  --shadow-button: 0 10px 25px rgba(37, 99, 235, 0.25);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), "Inter", system-ui, -apple-system, sans-serif;
+  transition: background-color 0.25s ease-in-out, color 0.25s ease-in-out;
+}
+
+/* Premium Card Base */
+.premium-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 24px;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.premium-card-interactive:hover {
+  background-color: var(--card-hover);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+/* Inputs */
+.premium-input {
+  border-radius: var(--border-radius-input);
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  height: 48px;
+  padding: 0 16px;
+  color: var(--foreground);
+  transition: all 0.2s ease-in-out;
+}
+
+.premium-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Primary Button */
+.premium-btn-primary {
+  border-radius: var(--border-radius-button);
+  background-color: #2563eb;
+  color: #ffffff;
+  box-shadow: var(--shadow-button);
+  font-weight: 600;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.premium-btn-primary:hover {
+  background-color: #1d4ed8;
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.3);
+}
+
+.premium-btn-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Secondary Button */
+.premium-btn-secondary {
+  border-radius: var(--border-radius-button);
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.premium-btn-secondary:hover {
+  background-color: var(--card-hover);
+}
+
+/* Layout Utilities */
+.bg-custom-main {
+  background-color: var(--background);
+}
+
+.bg-custom-secondary {
+  background-color: var(--background-secondary);
+}
+
+.border-custom {
+  border-color: var(--border);
+}
+
+.text-custom-secondary {
+  color: var(--foreground-secondary);
+}
+
+.text-custom-muted {
+  color: var(--foreground-muted);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

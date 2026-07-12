@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { toast } from 'sonner';
 import { exportToPDF } from '@/features/report/pdfExport';
+import ThemeToggle from '@/components/ThemeToggle';
 
 // Custom SVG Ring Progress Gauge
 function CircularProgress({ value, size = 120, strokeWidth = 10, colorClass = "text-cyan-500", glowClass = "shadow-cyan-500/20" }: { value: number; size?: number; strokeWidth?: number; colorClass?: string; glowClass?: string }) {
@@ -203,9 +204,10 @@ export default function DashboardPage() {
 
         {/* Action Controls */}
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <button
             onClick={handleRefresh}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-900 text-slate-300 hover:text-white transition text-sm font-semibold cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-custom bg-slate-900/50 hover:bg-slate-900 text-slate-300 hover:text-white transition text-sm font-semibold cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             Recalculate

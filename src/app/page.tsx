@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, TrendingUp, Cpu, Building, ArrowRight, Loader2, BarChart2 } from 'lucide-react';
 import { toast } from 'sonner';
+import ThemeToggle from '@/components/ThemeToggle';
 
 interface SearchResult {
   symbol: string;
@@ -85,6 +86,13 @@ export default function HomePage() {
 
   return (
     <div className="flex-1 flex flex-col justify-center items-center px-4 relative overflow-hidden bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(6,182,212,0.15),rgba(255,255,255,0))]">
+      {/* Top Header */}
+      <div className="absolute top-0 left-0 right-0 h-[72px] flex items-center justify-between px-8 z-20 border-b border-custom">
+        <div className="flex items-center gap-2 font-black tracking-widest text-sm text-slate-800 dark:text-white">
+          ANTIGRAVITY
+        </div>
+        <ThemeToggle />
+      </div>
       {/* Decorative Grid Background */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#0f172a_1px,transparent_1px),linear-gradient(to_bottom,#0f172a_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-30 pointer-events-none" />
 
