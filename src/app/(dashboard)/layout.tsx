@@ -154,7 +154,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       else if (part === 'compare') label = 'Compare';
       else if (part === 'watchlist') label = 'Watchlist';
       else if (part === 'history') label = 'History';
-      else if (part === 'settings') label = 'Settings';
       else if (part === 'about') label = 'About';
       
       // If it is the actual ticker (parameterized)
@@ -177,7 +176,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { label: 'Compare', href: '/compare', icon: BarChart2 },
     { label: 'Watchlist', href: '/watchlist', icon: Bookmark },
     { label: 'History', href: '/history', icon: History },
-    { label: 'Settings', href: '/settings', icon: Settings },
     { label: 'About', href: '/about', icon: Info },
   ];
 
