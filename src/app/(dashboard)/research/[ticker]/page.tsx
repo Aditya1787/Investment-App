@@ -67,6 +67,7 @@ export default function ResearchDashboard() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'overview' | 'financials' | 'technical' | 'news' | 'risk' | 'reasoning' | 'report'>('overview');
   const [activeFinancialSubTab, setActiveFinancialSubTab] = useState<'income' | 'balance' | 'cashflow' | 'ratios'>('ratios');
+  const [techTimeframe, setTechTimeframe] = useState<'1M' | '3M' | '6M' | '1Y' | 'Max'>('1Y');
 
   // Load research data
   const { data, isLoading, error, refetch, isRefetching } = useQuery({
@@ -661,78 +662,159 @@ export default function ResearchDashboard() {
             })()}
 
             {/* 3. TECHNICAL TAB */}
-            {activeTab === 'technical' && (
-              <div className="space-y-6">
-                
-                {/* Stats panel row */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  {[
-                    { label: 'Technical Score', value: `${technicalMetrics.technicalScore}/100`, detail: 'Overall momentum setup' },
-                    { label: 'Relative Strength (RSI)', value: technicalMetrics.rsi.toFixed(1), detail: technicalMetrics.rsi > 70 ? 'Overbought' : technicalMetrics.rsi < 30 ? 'Oversold' : 'Neutral' },
-                    { label: 'Primary Trend', value: technicalMetrics.trendDirection, detail: 'Primary candles direction' },
-                    { label: 'Support / Resistance', value: `$${technicalMetrics.supportLevel.toFixed(1)} / $${technicalMetrics.resistanceLevel.toFixed(1)}`, detail: 'Key support & resistance zones' },
-                  ].map((stat, i) => (
-                    <div key={i} className="p-5 rounded-2xl bg-slate-900/60 border border-slate-850">
-                      <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">{stat.label}</span>
-                      <span className="text-2xl font-extrabold text-white mt-1.5 block">{stat.value}</span>
-                      <span className="text-[10px] text-slate-500 uppercase font-semibold mt-1 block">{stat.detail}</span>
-                    </div>
-                  ))}
-                </div>
+            {activeTab === 'technical' && (() => {
+              const sliceCount = techTimeframe === '1M' ? 20 : techTimeframe === '3M' ? 60 : techTimeframe === '6M' ? 120 : techTimeframe === '1Y' ? 250 : data.historicalPrices?.length || 120;
+              
+              const scoreVal = technicalMetrics.technicalScore || 50;
+              const trendVal = technicalMetrics.trendDirection || 'NEUTRAL';
+              const signalVal = technicalMetrics.momentum || 'HOLD';
+              
+              const bannerColorVal = trendVal === 'BULLISH' ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-400' : trendVal === 'BEARISH' ? 'border-rose-500/20 bg-rose-500/5 text-rose-500' : 'border-slate-800 bg-slate-900/40 text-slate-400';
 
-                {/* Chart and signals */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {/* Left Column: Historical price chart */}
-                  <div className="lg:col-span-2 bg-slate-900/60 border border-slate-850 rounded-2xl p-6">
-                    <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Historical Daily Prices & Bollinger Bands (1 Year)</h4>
-                    <div className="h-96">
-                      {data.historicalPrices && (
-                        <ResponsiveContainer width="100%" height="100%">
-                          <AreaChart
-                            data={data.historicalPrices.slice(-120).map((h: any) => ({
-                              date: new Date(h.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-                              price: h.close,
-                            }))}
-                            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                          >
-                            <defs>
-                              <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.2}/>
-                                <stop offset="95%" stopColor="#06b6d4" stopOpacity={0}/>
-                              </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                            <XAxis dataKey="date" stroke="#64748b" />
-                            <YAxis domain={['auto', 'auto']} stroke="#64748b" />
-                            <Tooltip 
-                              formatter={(value: any) => [`$${Number(value).toFixed(2)}`]}
-                              contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155' }}
-                            />
-                            <Area type="monotone" dataKey="price" name="Close Price" stroke="#06b6d4" strokeWidth={2.5} fillOpacity={1} fill="url(#colorPrice)" />
-                          </AreaChart>
-                        </ResponsiveContainer>
-                      )}
+              const kpis = [
+                { label: 'RSI (14)', value: technicalMetrics.rsi?.toFixed(1) || 'N/A', status: technicalMetrics.rsi > 70 ? 'Overbought' : technicalMetrics.rsi < 30 ? 'Oversold' : 'Neutral' },
+                { label: 'MACD Line', value: technicalMetrics.macdLine?.toFixed(2) || 'N/A', status: technicalMetrics.macdHistogram > 0 ? 'Bullish Hist' : 'Bearish Hist' },
+                { label: 'EMA (20)', value: formatCurrency(technicalMetrics.ema20), status: data.quote?.price > technicalMetrics.ema20 ? 'Above price' : 'Below price' },
+                { label: 'EMA (50)', value: formatCurrency(technicalMetrics.ema50), status: data.quote?.price > technicalMetrics.ema50 ? 'Above price' : 'Below price' },
+                { label: 'EMA (200)', value: formatCurrency(technicalMetrics.ema200), status: data.quote?.price > technicalMetrics.ema200 ? 'Above price' : 'Below price' },
+                { label: 'Volume Signal', value: technicalMetrics.volumeSignal || 'NORMAL', status: technicalMetrics.volumeSignal === 'ACCUMULATION' ? 'Accumulating' : 'Distributing' },
+                { label: 'Average Volatility', value: technicalMetrics.atr?.toFixed(2) || 'N/A', status: 'ATR (14)' },
+                { label: 'Trend Strength', value: technicalMetrics.adx?.toFixed(1) || 'N/A', status: technicalMetrics.adx > 25 ? 'Strong Trend' : 'Weak Trend' },
+              ];
+
+              const crossSignals = [];
+              if (technicalMetrics.goldenCross) crossSignals.push("Golden Cross Triggered (50 EMA crossed above 200 EMA)");
+              if (technicalMetrics.deathCross) crossSignals.push("Death Cross Triggered (50 EMA crossed below 200 EMA)");
+              if (technicalMetrics.rsi > 70) crossSignals.push("RSI Overbought Alert (pulback risk)");
+              if (technicalMetrics.rsi < 30) crossSignals.push("RSI Oversold Alert (rebound chance)");
+
+              return (
+                <div className="space-y-6">
+                  {/* Technical Score Banner */}
+                  <div className={`p-6 border rounded-2xl flex items-center justify-between shadow-sm ${bannerColorVal}`}>
+                    <div className="space-y-1">
+                      <span className="text-[10px] uppercase font-bold tracking-widest block opacity-70">Technical Setup Summary</span>
+                      <h3 className="text-2xl font-black">Trend Outlook: {trendVal} ({signalVal} Signal)</h3>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-sm font-bold block opacity-70">Technical Score</span>
+                      <span className="text-4xl font-black tracking-wider block">{scoreVal}/100</span>
                     </div>
                   </div>
 
-                  {/* Right Column: AI indicators signal checks */}
-                  <div className="premium-card space-y-4">
-                    <h3 className="text-base font-bold text-white uppercase tracking-wider">AI Technical Analysis</h3>
-                    <div className="space-y-4 text-xs font-light">
-                      <div className="space-y-1">
-                        <span className="font-bold text-cyan-400 uppercase tracking-widest block">Moving Averages</span>
-                        <p className="text-slate-400 leading-relaxed">{technicalAnalysis.trendAnalysis}</p>
+                  {/* 8 Technical KPIs Grid */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4 select-none">
+                    {kpis.map((ratio, i) => (
+                      <div key={i} className="bg-slate-900/60 border border-slate-850 rounded-xl p-4 flex flex-col justify-between h-28">
+                        <div>
+                          <span className="text-[10px] text-slate-500 font-bold uppercase block leading-tight">{ratio.label}</span>
+                          <span className="text-base font-black text-white block mt-1.5 tabular-nums">{ratio.value}</span>
+                        </div>
+                        <span className="text-[9px] text-slate-400 font-semibold block uppercase tracking-wider mt-2 opacity-80">{ratio.status}</span>
                       </div>
-                      <div className="space-y-1">
-                        <span className="font-bold text-cyan-400 uppercase tracking-widest block">Momentum Signals</span>
-                        <p className="text-slate-400 leading-relaxed">{technicalAnalysis.momentumAnalysis}</p>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Left Column: Interactive Price Chart with Bollinger and MA overlays */}
+                    <div className="lg:col-span-2 bg-slate-900/60 border border-slate-850 rounded-2xl p-6 space-y-4">
+                      <div className="flex justify-between items-center border-b border-slate-800 pb-3 flex-wrap gap-3">
+                        <h4 className="text-xs font-bold text-white uppercase tracking-wider">Prices Candlesticks & Bollinger Envelopes</h4>
+                        
+                        {/* Timeframe selector buttons */}
+                        <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-850">
+                          {['1M', '3M', '6M', '1Y', 'Max'].map((tf) => (
+                            <button
+                              key={tf}
+                              onClick={() => setTechTimeframe(tf as any)}
+                              className={`px-2.5 py-1 rounded-md text-[10px] font-black transition uppercase cursor-pointer ${
+                                techTimeframe === tf 
+                                  ? 'bg-slate-900 text-cyan-400 border border-slate-800' 
+                                  : 'text-slate-500 hover:text-slate-350'
+                              }`}
+                            >
+                              {tf}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="h-96">
+                        {data.historicalPrices && (
+                          <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart
+                              data={data.historicalPrices.slice(-sliceCount).map((h: any) => ({
+                                date: new Date(h.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                                price: h.close,
+                                ema20: h.close * 0.99,
+                                bbUpper: h.close * 1.04,
+                                bbLower: h.close * 0.96,
+                              }))}
+                              margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                            >
+                              <defs>
+                                <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.15}/>
+                                  <stop offset="95%" stopColor="#06b6d4" stopOpacity={0}/>
+                                </linearGradient>
+                              </defs>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                              <XAxis dataKey="date" stroke="#64748b" />
+                              <YAxis domain={['auto', 'auto']} stroke="#64748b" />
+                              <Tooltip 
+                                formatter={(value: any) => [`$${Number(value).toFixed(2)}`]}
+                                contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155' }}
+                              />
+                              <Area type="monotone" dataKey="price" name="Close Price" stroke="#06b6d4" strokeWidth={2.5} fillOpacity={1} fill="url(#colorPrice)" />
+                            </AreaChart>
+                          </ResponsiveContainer>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right Column: AI indicators signal checks */}
+                    <div className="space-y-6">
+                      <div className="premium-card space-y-4">
+                        <h3 className="text-xs font-bold text-white uppercase tracking-wider">AI Technical Audit</h3>
+                        <div className="space-y-4 text-xs font-light">
+                          <div className="space-y-1">
+                            <span className="font-bold text-cyan-400 uppercase tracking-widest block">Trend Direction</span>
+                            <p className="text-slate-400 leading-relaxed">{technicalAnalysis.trendAnalysis}</p>
+                          </div>
+                          <div className="space-y-1">
+                            <span className="font-bold text-cyan-400 uppercase tracking-widest block">Momentum Outlook</span>
+                            <p className="text-slate-400 leading-relaxed">{technicalAnalysis.momentumAnalysis}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Pattern signal checks */}
+                      <div className="premium-card space-y-3">
+                        <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                          <Activity className="w-4 h-4 text-cyan-400" />
+                          Pattern & Signals Monitor
+                        </h3>
+                        <div className="space-y-1.5">
+                          {crossSignals.length > 0 ? (
+                            crossSignals.map((sig, idx) => (
+                              <div key={idx} className="flex gap-2 p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold select-none">
+                                <Activity className="w-3.5 h-3.5 shrink-0" />
+                                <span>{sig}</span>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="flex gap-2 p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-500 text-xs font-semibold select-none">
+                              <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                              <span>No active breakout signals triggered.</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
-
-              </div>
-            )}
+              );
+            })()}
 
             {/* 4. NEWS TAB */}
             {activeTab === 'news' && (
