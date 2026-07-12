@@ -131,31 +131,29 @@ export class YahooFinanceService {
     }
   }
 
-  /**
-   * Retrieve company profile
-   */
   static async getProfile(ticker: string): Promise<CompanyProfile> {
     try {
       const result = await yahooFinance.quoteSummary(ticker, {
-        modules: ['summaryProfile', 'price'],
+        modules: ['summaryProfile', 'price', 'assetProfile'],
       });
 
       const profile = (result.summaryProfile || {}) as any;
+      const assetProfile = (result.assetProfile || {}) as any;
       const price = (result.price || {}) as any;
 
-      const ceo = (profile.companyOfficers || []).find(
+      const ceo = (assetProfile.companyOfficers || profile.companyOfficers || []).find(
         (officer: any) =>
           officer.title?.toLowerCase().includes('ceo') ||
           officer.title?.toLowerCase().includes('chief executive')
       )?.name || 'N/A';
 
       const addressList = [
-        profile.address1,
-        profile.address2,
-        profile.city,
-        profile.state,
-        profile.zip,
-        profile.country,
+        assetProfile.address1 || profile.address1,
+        assetProfile.address2 || profile.address2,
+        assetProfile.city || profile.city,
+        assetProfile.state || profile.state,
+        assetProfile.zip || profile.zip,
+        assetProfile.country || profile.country,
       ].filter(Boolean);
 
       const domain = profile.website ? new URL(profile.website).hostname.replace('www.', '') : null;
@@ -167,7 +165,7 @@ export class YahooFinanceService {
         sector: profile.sector || 'Technology',
         industry: profile.industry || 'Software & Services',
         website: profile.website || '',
-        employees: profile.fullTimeEmployees || 120000,
+        employees: profile.fullTimeEmployees || assetProfile.fullTimeEmployees || 120000,
         ceo,
         address: addressList.join(', ') || 'N/A',
         logoUrl: domain ? `https://logo.clearbit.com/${domain}` : undefined,

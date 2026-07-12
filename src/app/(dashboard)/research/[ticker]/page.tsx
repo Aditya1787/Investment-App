@@ -569,7 +569,7 @@ export default function ResearchDashboard() {
                       <div className="space-y-3.5 text-xs divide-y divide-slate-800">
                         {[
                           { label: 'CEO / Director', value: profile.ceo || 'N/A' },
-                          { label: 'Headquarters', value: profile.headquarters || 'N/A' },
+                          { label: 'Headquarters', value: profile.address || 'N/A' },
                           { label: 'Employees', value: profile.employees?.toLocaleString() || 'N/A' },
                           { label: 'Market Cap', value: formatCurrency(quote.marketCap) },
                           { label: 'Exchange Ticker', value: `${quote.exchange || 'NASDAQ'}: ${tickerStr}` },

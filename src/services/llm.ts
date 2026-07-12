@@ -32,7 +32,7 @@ export class LLMService {
         name: 'Groq (Llama)',
         key: process.env.GROQ_API_KEY,
         url: 'https://api.groq.com/openai/v1/chat/completions',
-        model: 'llama-3.3-70b-specdec',
+        model: 'llama-3.3-70b-versatile',
         headers: (key: string) => ({
           'Authorization': `Bearer ${key}`,
           'Content-Type': 'application/json',
@@ -50,7 +50,7 @@ export class LLMService {
         name: 'Gemini (Direct)',
         key: process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY, // Check dev keys
         url: '', // Handled dynamically below
-        model: 'gemini-2.5-flash',
+        model: 'gemini-1.5-flash',
         headers: () => ({
           'Content-Type': 'application/json',
         }),
