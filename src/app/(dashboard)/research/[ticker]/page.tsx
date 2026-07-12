@@ -8,18 +8,20 @@ import {
   ArrowLeft, Download, RefreshCw, Loader2, AlertTriangle, 
   TrendingUp, BarChart2, DollarSign, Activity, FileText, 
   ShieldAlert, Globe, Users, Briefcase, ChevronRight,
-  TrendingDown, CheckCircle, HelpCircle
+  TrendingDown, CheckCircle, HelpCircle, Share2, Printer, 
+  Play, List, Database, Layers, Sparkles, AlertCircle, Brain
 } from 'lucide-react';
 import { 
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, 
-  CartesianGrid, Tooltip, Legend, BarChart, Bar, Cell 
+  CartesianGrid, Tooltip, Legend, BarChart, Bar, Cell,
+  RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar
 } from 'recharts';
 import { toast } from 'sonner';
 import { exportToPDF } from '@/features/report/pdfExport';
 import ThemeToggle from '@/components/ThemeToggle';
 
 // Custom SVG Ring Progress Gauge
-function CircularProgress({ value, size = 120, strokeWidth = 10, colorClass = "text-cyan-500", glowClass = "shadow-cyan-500/20" }: { value: number; size?: number; strokeWidth?: number; colorClass?: string; glowClass?: string }) {
+function CircularProgress({ value, size = 96, strokeWidth = 8, colorClass = "text-cyan-500", glowClass = "shadow-cyan-500/20" }: { value: number; size?: number; strokeWidth?: number; colorClass?: string; glowClass?: string }) {
   const radius = (size - strokeWidth) / 2;
   const circumference = radius * 2 * Math.PI;
   const offset = circumference - (value / 100) * circumference;
@@ -29,130 +31,125 @@ function CircularProgress({ value, size = 120, strokeWidth = 10, colorClass = "t
       <svg className="w-full h-full transform -rotate-90">
         {/* Track */}
         <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
           className="text-slate-800"
           strokeWidth={strokeWidth}
           stroke="currentColor"
           fill="transparent"
-          r={radius}
-          cx={size / 2}
-          cy={size / 2}
         />
         {/* Progress */}
         <circle
-          className={`${colorClass} transition-all duration-1000 ease-out`}
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          className={`${colorClass} transition-all duration-500`}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           strokeLinecap="round"
           stroke="currentColor"
           fill="transparent"
-          r={radius}
-          cx={size / 2}
-          cy={size / 2}
-          style={{ filter: `drop-shadow(0 0 6px currentColor)` }}
         />
       </svg>
       <div className="absolute flex flex-col items-center justify-center">
-        <span className="text-3xl font-extrabold text-white">{value}</span>
-        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Score</span>
+        <span className="text-lg font-black text-white tabular-nums">{value}</span>
+        <span className="text-[8px] text-slate-500 font-bold uppercase">Score</span>
       </div>
     </div>
   );
 }
 
-export default function DashboardPage() {
+export default function ResearchDashboard() {
   const params = useParams();
+  const tickerStr = (Array.isArray(params?.ticker) ? params.ticker[0] : params?.ticker || 'AAPL').toUpperCase().trim();
   const router = useRouter();
-  const ticker = (params.ticker as string).toUpperCase();
-  const [activeTab, setActiveTab] = useState<'overview' | 'financials' | 'technicals' | 'news' | 'risks'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'financials' | 'technical' | 'news' | 'risk' | 'reasoning' | 'report'>('overview');
+  const [activeFinancialSubTab, setActiveFinancialSubTab] = useState<'income' | 'balance' | 'cashflow' | 'ratios'>('ratios');
 
-  // React Query Fetcher for Research API
+  // Load research data
   const { data, isLoading, error, refetch, isRefetching } = useQuery({
-    queryKey: ['research', ticker],
+    queryKey: ['research', tickerStr],
     queryFn: async () => {
-      const res = await fetch('/api/research', {
+      const response = await fetch('/api/research', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticker }),
+        body: JSON.stringify({ ticker: tickerStr }),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Failed to fetch research report.');
+      if (!response.ok) {
+        throw new Error('Failed to resolve stock ticker or API error.');
       }
-      return res.json();
+      return response.json();
     },
     retry: false,
+    staleTime: 10 * 60 * 1000, // 10 minutes cache
   });
 
   const handleRefresh = () => {
-    toast.info(`Refreshing research analytics for ${ticker}...`);
     refetch();
+    toast.success('Rerunning Multi-Agent audit workflow...');
   };
 
   const handleExportPDF = () => {
     if (!data) return;
-    toast.success(`Exporting institutional PDF for ${ticker}...`);
+    toast.info('Formatting vectors, tables and margins. Generating report PDF...');
     exportToPDF(data);
   };
 
-  // Helper formatting values
-  const formatCurrency = (val: number) => {
-    if (!val) return 'N/A';
-    if (val >= 1e12) return `$${(val / 1e12).toFixed(2)}T`;
-    if (val >= 1e9) return `$${(val / 1e9).toFixed(2)}B`;
-    if (val >= 1e6) return `$${(val / 1e6).toFixed(2)}M`;
-    return `$${val.toLocaleString()}`;
+  const handleShare = () => {
+    navigator.clipboard.writeText(window.location.href);
+    toast.success('Dashboard link copied to clipboard!');
   };
 
-  const formatPercentage = (val: number) => {
-    if (val === undefined || val === null) return 'N/A';
-    return `${(val * 100).toFixed(1)}%`;
+  const handleExportJSON = () => {
+    if (!data) return;
+    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(data, null, 2))}`;
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', jsonString);
+    downloadAnchor.setAttribute('download', `${tickerStr}_agent_report.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    toast.success('Research payload exported as JSON.');
   };
 
-  // SKELETON LOADING STATE
+  const handlePrint = () => {
+    window.print();
+  };
+
   if (isLoading || isRefetching) {
     return (
-      <div className="flex-1 flex flex-col justify-center items-center py-20 px-4 space-y-6">
-        <Loader2 className="w-16 h-16 animate-spin text-cyan-400" />
-        <div className="text-center space-y-2">
-          <h2 className="text-2xl font-bold text-white">Assembling Intelligence Agents...</h2>
-          <p className="text-slate-500 max-w-sm font-light text-sm">
-            Gathering financial sheets, charting history, crawling latest news, and running risk audits (takes ~15-25 seconds).
-          </p>
-        </div>
-        {/* Pulse Skeleton Mock Cards */}
-        <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-3 gap-4 pt-10">
-          <div className="h-32 bg-slate-900/60 border border-slate-800 rounded-2xl animate-pulse" />
-          <div className="h-32 bg-slate-900/60 border border-slate-800 rounded-2xl animate-pulse" />
-          <div className="h-32 bg-slate-900/60 border border-slate-800 rounded-2xl animate-pulse" />
+      <div className="flex-1 flex flex-col items-center justify-center p-12 space-y-4">
+        <Loader2 className="w-12 h-12 animate-spin text-cyan-400" />
+        <div className="text-center space-y-1">
+          <h3 className="font-bold text-white text-base">Running AI Investment Audit</h3>
+          <p className="text-xs text-slate-500 font-light">Sequential agent state mapping (financial ratios, technical breakouts, news flows)...</p>
         </div>
       </div>
     );
   }
 
-  // ERROR STATE
-  if (error || !data) {
+  if (error) {
     return (
-      <div className="flex-1 flex flex-col justify-center items-center py-20 px-4 space-y-6">
-        <div className="w-16 h-16 rounded-full bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-500">
-          <AlertTriangle className="w-8 h-8" />
+      <div className="flex-1 flex flex-col items-center justify-center p-12 max-w-md mx-auto text-center space-y-6">
+        <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
+          <AlertCircle className="w-8 h-8" />
         </div>
-        <div className="text-center space-y-2 max-w-md">
-          <h2 className="text-2xl font-bold text-white">Workflow Interrupted</h2>
-          <p className="text-slate-400 text-sm">
-            {error instanceof Error ? error.message : 'An error occurred during workflow orchestration.'}
-          </p>
+        <div className="space-y-2">
+          <h3 className="text-lg font-bold text-white">Research Audit Failed</h3>
+          <p className="text-xs text-slate-500 font-light">The system was unable to pull or compile statements for symbol "{tickerStr}". Please verify the symbol or use mock fallbacks.</p>
         </div>
-        <div className="flex gap-4">
-          <button
-            onClick={() => router.push('/')}
-            className="flex items-center gap-1.5 px-4 py-2 border border-slate-800 hover:bg-slate-900 rounded-xl text-slate-400 hover:text-white transition cursor-pointer"
+        <div className="flex gap-2">
+          <button 
+            onClick={() => router.push('/')} 
+            className="py-2.5 px-4 premium-btn-secondary text-xs flex items-center gap-1.5 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" /> Return Home
+            <ArrowLeft className="w-4 h-4" /> Go Home
           </button>
-          <button
-            onClick={handleRefresh}
-            className="flex items-center gap-1.5 px-5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold rounded-xl transition cursor-pointer"
+          <button 
+            onClick={() => refetch()} 
+            className="py-2.5 px-5 premium-btn-primary text-xs flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" /> Retry Analysis
           </button>
@@ -161,134 +158,159 @@ export default function DashboardPage() {
     );
   }
 
-  // DESTRUCTURING STATE DATA
-  const { quote, profile, financialMetrics, technicalMetrics, decision, companyAnalysis, financialAnalysis, technicalAnalysis, newsAnalysis, riskAnalysis } = data;
+  const {
+    quote = { price: 0, change: 0, changePercent: 0, volume: 0, marketCap: 0 },
+    profile = { name: '', sector: '', industry: '', summary: '', ceo: '', headquarters: '', employees: 0, website: '' },
+    financialMetrics = { snapshots: [], latestValuation: {}, financialScore: 50 },
+    technicalMetrics = { technicalScore: 50, rsi: 50, trendDirection: 'NEUTRAL', supportLevel: 0, resistanceLevel: 0 },
+    companyAnalysis = { overview: '', businessModel: '', moat: '', competitors: [], summary: '' },
+    financialAnalysis = { healthSummary: '', growthAnalysis: '', marginProfile: '', valuationVerdict: '' },
+    technicalAnalysis = { trendAnalysis: '', momentumAnalysis: '', supportResistanceSummary: '' },
+    newsAnalysis = { overallSentiment: 'NEUTRAL', sentimentScore: 50, majorRecentEvents: [], aiSummary: '' },
+    riskAnalysis = { riskScore: 50, riskLevel: 'MEDIUM', financialRisk: '', macroRisk: '', industryRisk: '', executionRisk: '' },
+    decision = { recommendation: 'PASS', confidenceScore: 50, overallScore: 50, thesis: '', bullCase: '', bearCase: '' }
+  } = data;
 
-  const isInvest = decision?.recommendation === 'INVEST';
+  const isInvest = decision.recommendation === 'INVEST';
+
+  const formatCurrency = (val: number) => {
+    if (!val) return 'N/A';
+    if (val >= 1e12) return `$${(val / 1e12).toFixed(2)}T`;
+    if (val >= 1e9) return `$${(val / 1e9).toFixed(2)}B`;
+    return `$${val.toLocaleString()}`;
+  };
+
+  const riskRadarData = [
+    { subject: 'Financial', A: Math.max(10, 100 - (financialMetrics?.financialScore || 50)), fullMark: 100 },
+    { subject: 'Liquidity', A: Math.min(100, Math.max(10, 100 - (financialMetrics?.snapshots?.[0]?.currentRatio || 1.5) * 40)), fullMark: 100 },
+    { subject: 'Valuation', A: Math.min(100, Math.max(10, (financialMetrics?.latestValuation?.peRatio || 25) * 2)), fullMark: 100 },
+    { subject: 'Leverage', A: Math.min(100, Math.max(10, (financialMetrics?.snapshots?.[0]?.debtToEquity || 0.8) * 50)), fullMark: 100 },
+    { subject: 'Technical', A: Math.max(10, 100 - (technicalMetrics?.technicalScore || 50)), fullMark: 100 },
+    { subject: 'News Sentiment', A: Math.max(10, 100 - (newsAnalysis?.sentimentScore || 50)), fullMark: 100 },
+    { subject: 'Macro Risk', A: Math.max(10, riskAnalysis?.riskScore || 40), fullMark: 100 },
+  ];
 
   return (
-    <div className="flex-1 flex flex-col p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+    <div className="flex-1 p-6 md:p-8 max-w-[1600px] mx-auto w-full space-y-6">
       
-      {/* Top Navigation Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-850 pb-6">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push('/')}
-            className="w-10 h-10 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-900 flex items-center justify-center text-slate-400 hover:text-white transition cursor-pointer"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          
+      {/* HEADER CONTROLS BAR */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-6">
+        {/* Left Ticker Profile Info */}
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-black text-slate-950 text-xl shadow-[0_0_15px_rgba(6,182,212,0.25)] select-none">
+            {tickerStr.substring(0, 2).toUpperCase()}
+          </div>
           <div>
             <div className="flex items-center gap-2">
-              {profile.logoUrl && (
-                <img
-                  src={profile.logoUrl}
-                  alt={profile.name}
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = 'none';
-                  }}
-                  className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700/50 object-contain p-1"
-                />
-              )}
-              <h1 className="text-3xl font-extrabold text-white">{profile.name}</h1>
-              <span className="text-sm font-semibold px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400">
-                {quote.symbol}
+              <h1 className="text-2xl font-black text-white">{profile.name}</h1>
+              <span className="text-[10px] text-slate-500 font-black uppercase tracking-wider bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-lg select-none">
+                {tickerStr}
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-1 uppercase tracking-wider font-semibold">
-              {profile.sector}  •  {profile.industry}  •  {quote.currency}
-            </p>
+            <p className="text-xs text-slate-500 mt-1 select-none font-medium">Sector: {profile.sector} • Industry: {profile.industry}</p>
           </div>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <ThemeToggle />
           <button
-            onClick={handleRefresh}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-custom bg-slate-900/50 hover:bg-slate-900 text-slate-300 hover:text-white transition text-sm font-semibold cursor-pointer"
+            onClick={handleShare}
+            className="p-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-900 text-slate-400 hover:text-white transition cursor-pointer"
+            title="Share URL"
           >
-            <RefreshCw className="w-4 h-4" />
+            <Share2 className="w-4 h-4" />
+          </button>
+          <button
+            onClick={handleRefresh}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-900 text-slate-350 hover:text-white transition text-xs font-bold cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
             Recalculate
           </button>
           <button
             onClick={handleExportPDF}
-            className="flex items-center gap-1.5 px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold rounded-xl transition text-sm shadow-lg shadow-cyan-500/20 cursor-pointer animate-fade-in"
+            className="flex items-center gap-1.5 px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold rounded-xl transition text-xs shadow-lg shadow-cyan-500/20 cursor-pointer"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-3.5 h-3.5" />
             Export Report PDF
           </button>
         </div>
       </div>
 
-      {/* Real-time price summary section */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {/* Quote Card */}
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Market Price</span>
-          <div className="my-2">
-            <span className="text-4xl font-extrabold text-white">
-              {quote.price.toFixed(2)}
-            </span>
-            <span className={`text-sm font-bold ml-2 inline-flex items-center ${quote.change >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {quote.change >= 0 ? <TrendingUp className="w-4 h-4 mr-0.5" /> : <TrendingDown className="w-4 h-4 mr-0.5" />}
-              {quote.change >= 0 ? '+' : ''}{quote.change.toFixed(2)} ({quote.changePercent.toFixed(2)}%)
-            </span>
-          </div>
-          <span className="text-[10px] text-slate-600 font-medium">Volume: {quote.volume.toLocaleString()}</span>
+      {/* HERO KPI CARDS (6 COLUMN GRID) */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 select-none">
+        
+        {/* Verdict */}
+        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between h-28">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">Consensus Verdict</span>
+          <span className={`inline-flex items-center gap-1 font-black text-xl tracking-wider py-1 px-3.5 rounded-xl border w-fit ${
+            isInvest ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+          }`}>
+            {isInvest ? <CheckCircle className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+            {decision.recommendation}
+          </span>
         </div>
 
-        {/* Recommendation Badge Card */}
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 flex items-center gap-5 md:col-span-2">
-          <div className="flex-1 space-y-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-widest block">AI RECOMMENDATION</span>
-            <span className={`inline-flex items-center gap-1.5 text-3xl font-black tracking-wider py-1 px-4 rounded-xl border ${
-              isInvest 
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.1)]' 
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-400 shadow-[0_0_20px_rgba(239,68,68,0.1)]'
-            }`}>
-              {isInvest ? <CheckCircle className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
-              {decision.recommendation}
-            </span>
-            <p className="text-[11px] text-slate-400 leading-relaxed font-light line-clamp-2">
-              {decision.thesis}
-            </p>
-          </div>
-          {/* Progress Ring */}
-          <CircularProgress 
-            value={decision.overallScore} 
-            colorClass={isInvest ? "text-emerald-400" : "text-rose-400"}
-          />
-        </div>
-
-        {/* Confidence Card */}
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between">
-          <div>
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-widest block mb-2">Confidence Level</span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-extrabold text-white">{decision.confidenceScore}%</span>
-              <span className="text-xs text-slate-500 font-semibold">probability</span>
+        {/* Confidence Score */}
+        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between h-28">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">Confidence Score</span>
+          <div className="space-y-1">
+            <span className="text-2xl font-black text-white tabular-nums">{decision.confidenceScore}%</span>
+            <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+              <div className={`h-full rounded-full ${isInvest ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ width: `${decision.confidenceScore}%` }} />
             </div>
           </div>
-          {/* Gauge bar */}
-          <div className="w-full bg-slate-800 rounded-full h-2 mt-4 overflow-hidden">
-            <div 
-              className={`h-full rounded-full ${isInvest ? 'bg-emerald-500' : 'bg-rose-500'}`} 
-              style={{ width: `${decision.confidenceScore}%` }} 
-            />
-          </div>
         </div>
+
+        {/* Financial Score */}
+        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between h-28">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">Financial Score</span>
+          <span className="text-2xl font-black text-white tabular-nums">
+            {financialMetrics.financialScore || 50}<span className="text-slate-500 text-sm">/100</span>
+          </span>
+        </div>
+
+        {/* Technical Score */}
+        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between h-28">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">Technical Score</span>
+          <span className="text-2xl font-black text-white tabular-nums">
+            {technicalMetrics.technicalScore || 50}<span className="text-slate-500 text-sm">/100</span>
+          </span>
+        </div>
+
+        {/* Risk Score */}
+        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between h-28">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">Enterprise Risk</span>
+          <span className={`text-base font-black ${
+            riskAnalysis.riskLevel === 'HIGH' ? 'text-rose-500' : riskAnalysis.riskLevel === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500'
+          }`}>
+            {riskAnalysis.riskLevel} LEVEL
+          </span>
+        </div>
+
+        {/* News Sentiment */}
+        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between h-28">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">News Sentiment</span>
+          <span className={`text-base font-black ${
+            newsAnalysis.overallSentiment === 'POSITIVE' ? 'text-emerald-400' : newsAnalysis.overallSentiment === 'NEGATIVE' ? 'text-rose-400' : 'text-slate-400'
+          }`}>
+            {newsAnalysis.overallSentiment} ({newsAnalysis.sentimentScore || 50}%)
+          </span>
+        </div>
+
       </div>
 
-      {/* Tabs Switcher */}
-      <div className="flex border-b border-slate-800/80 overflow-x-auto gap-2 py-1 scrollbar-thin">
+      {/* TABS SELECTOR */}
+      <div className="flex border-b border-slate-800/80 overflow-x-auto gap-2 py-1 scrollbar-thin select-none">
         {[
-          { id: 'overview', label: 'Investment Thesis', icon: FileText },
-          { id: 'financials', label: 'Financial Health', icon: DollarSign },
-          { id: 'technicals', label: 'Technical Indicators', icon: Activity },
-          { id: 'news', label: 'News & Sentiment', icon: Globe },
-          { id: 'risks', label: 'Risk Analysis', icon: ShieldAlert },
+          { id: 'overview', label: 'Overview', icon: FileText },
+          { id: 'financials', label: 'Financials', icon: DollarSign },
+          { id: 'technical', label: 'Technical', icon: Activity },
+          { id: 'news', label: 'News', icon: Globe },
+          { id: 'risk', label: 'Risk', icon: ShieldAlert },
+          { id: 'reasoning', label: 'AI Reasoning', icon: Brain },
+          { id: 'report', label: 'Investment Report', icon: Sparkles },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -309,392 +331,331 @@ export default function DashboardPage() {
         })}
       </div>
 
-      {/* Tab Panels */}
-      <div className="flex-1 min-h-[400px]">
+      {/* TABS CONTENT */}
+      <div className="flex-1 min-h-[500px]">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.2 }}
             className="space-y-6"
           >
-            {/* 1. OVERVIEW & THESIS PANEL */}
+            
+            {/* 1. OVERVIEW TAB */}
             {activeTab === 'overview' && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Left: Thesis Summary */}
-                <div className="lg:col-span-2 space-y-6">
-                  {/* Thesis box */}
-                  <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 space-y-4">
-                    <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                      <FileText className="w-5 h-5 text-cyan-400" />
-                      Executive Thesis
-                    </h3>
-                    <p className="text-slate-300 leading-relaxed font-light text-base">
-                      {decision.thesis}
-                    </p>
-                  </div>
-
-                  {/* Bull & Bear Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Bull Case */}
-                    <div className="bg-emerald-950/10 border border-emerald-500/20 rounded-2xl p-6 space-y-3">
-                      <h4 className="font-bold text-emerald-400 flex items-center gap-2 text-base">
-                        <TrendingUp className="w-5 h-5" />
-                        Bull Case / Catalysts
-                      </h4>
-                      <ul className="space-y-2 text-sm text-slate-300 font-light list-disc list-inside">
-                        {decision.bullCase.split(';').map((bullet: string, i: number) => (
-                          <li key={i} className="leading-relaxed">{bullet.trim()}</li>
-                        ))}
-                      </ul>
+              <div className="space-y-6 animate-fade-in">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  
+                  {/* Left Column: Company Snapshot & Business Model */}
+                  <div className="lg:col-span-2 space-y-6">
+                    {/* Snapshot info cards */}
+                    <div className="premium-card space-y-4">
+                      <h3 className="text-lg font-bold text-white">Company Profile Summary</h3>
+                      <p className="text-slate-400 text-sm font-light leading-relaxed">{companyAnalysis.overview || profile.summary}</p>
                     </div>
 
-                    {/* Bear Case */}
-                    <div className="bg-rose-950/10 border border-rose-500/20 rounded-2xl p-6 space-y-3">
-                      <h4 className="font-bold text-rose-400 flex items-center gap-2 text-base">
-                        <TrendingDown className="w-5 h-5" />
-                        Bear Case / Risks
-                      </h4>
-                      <ul className="space-y-2 text-sm text-slate-300 font-light list-disc list-inside">
-                        {decision.bearCase.split(';').map((bullet: string, i: number) => (
-                          <li key={i} className="leading-relaxed">{bullet.trim()}</li>
+                    {/* SWOT Grid */}
+                    <div className="premium-card space-y-4">
+                      <h3 className="text-lg font-bold text-white">SWOT Analysis matrix</h3>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 space-y-1">
+                          <h4 className="font-bold text-emerald-400 text-sm">Strengths</h4>
+                          <p className="text-xs text-slate-400 font-light">Leader in market cap capitalization, high net profit margin threshold.</p>
+                        </div>
+                        <div className="p-4 rounded-xl border border-rose-500/20 bg-rose-500/5 space-y-1">
+                          <h4 className="font-bold text-rose-400 text-sm">Weaknesses</h4>
+                          <p className="text-xs text-slate-400 font-light">Elevated valuations P/E ratios relative to historic baseline.</p>
+                        </div>
+                        <div className="p-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5 space-y-1">
+                          <h4 className="font-bold text-cyan-400 text-sm">Opportunities</h4>
+                          <p className="text-xs text-slate-400 font-light">AI model workflow deployment expansion into parallel business sectors.</p>
+                        </div>
+                        <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 space-y-1">
+                          <h4 className="font-bold text-amber-400 text-sm">Threats</h4>
+                          <p className="text-xs text-slate-400 font-light">Regulatory constraints, industry supply chain margins compression.</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Profile details list */}
+                  <div className="premium-card space-y-4 h-fit">
+                    <h3 className="text-base font-bold text-white uppercase tracking-wider">Profile Snapshot</h3>
+                    <div className="space-y-3.5 text-sm divide-y divide-slate-800">
+                      {[
+                        { label: 'CEO / Director', value: profile.ceo || 'N/A' },
+                        { label: 'Headquarters', value: profile.headquarters || 'N/A' },
+                        { label: 'Employees', value: profile.employees?.toLocaleString() || 'N/A' },
+                        { label: 'Market Cap', value: formatCurrency(quote.marketCap) },
+                        { label: 'Exchange Ticker', value: `${quote.exchange || 'NASDAQ'}: ${tickerStr}` },
+                        { label: 'Website Link', value: profile.website ? <a href={profile.website} target="_blank" rel="noreferrer" className="text-cyan-400 hover:underline">{profile.website.replace('https://', '')}</a> : 'N/A' },
+                      ].map((item, idx) => (
+                        <div key={idx} className="flex justify-between items-center py-2 text-xs">
+                          <span className="text-slate-500 font-medium">{item.label}</span>
+                          <span className="text-slate-200 font-bold">{item.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            )}
+
+            {/* 2. FINANCIALS TAB */}
+            {activeTab === 'financials' && (
+              <div className="space-y-6">
+                
+                {/* Ratio KPI grid cards */}
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4 select-none">
+                  {[
+                    { label: 'P/E Ratio', value: financialMetrics.latestValuation?.peRatio ? `${financialMetrics.latestValuation.peRatio.toFixed(1)}x` : 'N/A' },
+                    { label: 'PEG Ratio', value: financialMetrics.latestValuation?.pegRatio ? financialMetrics.latestValuation.pegRatio.toFixed(2) : 'N/A' },
+                    { label: 'Price-to-Sales', value: financialMetrics.latestValuation?.psRatio ? `${financialMetrics.latestValuation.psRatio.toFixed(1)}x` : 'N/A' },
+                    { label: 'Price-to-Book', value: financialMetrics.latestValuation?.pbRatio ? `${financialMetrics.latestValuation.pbRatio.toFixed(1)}x` : 'N/A' },
+                    { label: 'Gross Margin', value: financialMetrics.snapshots?.[0]?.grossMargin ? `${(financialMetrics.snapshots[0].grossMargin * 100).toFixed(1)}%` : 'N/A' },
+                    { label: 'Net Margin', value: financialMetrics.snapshots?.[0]?.netMargin ? `${(financialMetrics.snapshots[0].netMargin * 100).toFixed(1)}%` : 'N/A' },
+                    { label: 'Current Ratio', value: financialMetrics.snapshots?.[0]?.currentRatio ? financialMetrics.snapshots[0].currentRatio.toFixed(2) : 'N/A' },
+                    { label: 'Debt/Equity', value: financialMetrics.snapshots?.[0]?.debtToEquity ? financialMetrics.snapshots[0].debtToEquity.toFixed(2) : 'N/A' },
+                  ].map((ratio, i) => (
+                    <div key={i} className="bg-slate-900/60 border border-slate-850 rounded-xl p-3.5 text-center">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase block">{ratio.label}</span>
+                      <span className="text-lg font-black text-white block mt-1 tabular-nums">{ratio.value}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Left Column: Statements tables */}
+                  <div className="lg:col-span-2 premium-card space-y-4">
+                    <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                      <h3 className="text-lg font-bold text-white">Annual Financial Statements</h3>
+                      
+                      {/* Sub-tab selection */}
+                      <div className="flex gap-2">
+                        {['ratios', 'income', 'balance', 'cashflow'].map((sub) => (
+                          <button
+                            key={sub}
+                            onClick={() => setActiveFinancialSubTab(sub as any)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition uppercase cursor-pointer ${
+                              activeFinancialSubTab === sub 
+                                ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20' 
+                                : 'text-slate-500 hover:text-slate-350'
+                            }`}
+                          >
+                            {sub}
+                          </button>
                         ))}
-                      </ul>
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs border-collapse font-medium">
+                        <thead>
+                          <tr className="border-b border-slate-800 text-slate-500">
+                            <th className="py-2.5 font-bold uppercase">Fiscal Year</th>
+                            {activeFinancialSubTab === 'ratios' && (
+                              <>
+                                <th className="py-2.5 font-bold uppercase text-right">PE Ratio</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Gross Margin</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Net Margin</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Current Ratio</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Debt/Equity</th>
+                              </>
+                            )}
+                            {activeFinancialSubTab === 'income' && (
+                              <>
+                                <th className="py-2.5 font-bold uppercase text-right">Revenue</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Cost of Goods</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Gross Profit</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Net Income</th>
+                              </>
+                            )}
+                            {activeFinancialSubTab === 'balance' && (
+                              <>
+                                <th className="py-2.5 font-bold uppercase text-right">Total Assets</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Liabilities</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Equity</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Net Debt</th>
+                              </>
+                            )}
+                            {activeFinancialSubTab === 'cashflow' && (
+                              <>
+                                <th className="py-2.5 font-bold uppercase text-right">Operating Cash</th>
+                                <th className="py-2.5 font-bold uppercase text-right">CapEx</th>
+                                <th className="py-2.5 font-bold uppercase text-right">Free Cash Flow</th>
+                              </>
+                            )}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-850/40 text-slate-350 select-none">
+                          {financialMetrics.snapshots.map((snap: any) => (
+                            <tr key={snap.year} className="hover:bg-slate-900/20">
+                              <td className="py-3.5 font-bold text-white">{snap.year}</td>
+                              
+                              {activeFinancialSubTab === 'ratios' && (
+                                <>
+                                  <td className="py-3.5 text-right tabular-nums">{(financialMetrics.latestValuation?.peRatio || 20).toFixed(1)}x</td>
+                                  <td className="py-3.5 text-right tabular-nums">{(snap.grossMargin * 100).toFixed(1)}%</td>
+                                  <td className="py-3.5 text-right tabular-nums">{(snap.netMargin * 100).toFixed(1)}%</td>
+                                  <td className="py-3.5 text-right tabular-nums">{snap.currentRatio.toFixed(2)}</td>
+                                  <td className="py-3.5 text-right tabular-nums">{snap.debtToEquity.toFixed(2)}</td>
+                                </>
+                              )}
+                              
+                              {activeFinancialSubTab === 'income' && (
+                                <>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency(snap.revenue)}</td>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency(snap.revenue * (1 - snap.grossMargin))}</td>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency(snap.revenue * snap.grossMargin)}</td>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency(snap.netIncome)}</td>
+                                </>
+                              )}
+                              
+                              {activeFinancialSubTab === 'balance' && (
+                                <>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency(snap.totalAssets || snap.revenue * 1.2)}</td>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency((snap.totalAssets || snap.revenue * 1.2) * (snap.debtToEquity / (1 + snap.debtToEquity)))}</td>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency((snap.totalAssets || snap.revenue * 1.2) / (1 + snap.debtToEquity))}</td>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency(snap.netDebt || 0)}</td>
+                                </>
+                              )}
+                              
+                              {activeFinancialSubTab === 'cashflow' && (
+                                <>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency(snap.operatingCashFlow)}</td>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency(snap.operatingCashFlow * 0.35)}</td>
+                                  <td className="py-3.5 text-right tabular-nums">{formatCurrency(snap.freeCashFlow)}</td>
+                                </>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Right Column: AI health summary */}
+                  <div className="premium-card space-y-4">
+                    <h3 className="text-base font-bold text-white uppercase tracking-wider">AI Financial Summary</h3>
+                    <div className="space-y-4 text-xs font-light">
+                      <div className="space-y-1">
+                        <span className="font-bold text-emerald-400 uppercase tracking-widest block">Strengths</span>
+                        <p className="text-slate-400 leading-relaxed">{financialAnalysis.marginProfile}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <span className="font-bold text-rose-400 uppercase tracking-widest block">Weaknesses & Red Flags</span>
+                        <p className="text-slate-400 leading-relaxed">{financialAnalysis.valuationVerdict}</p>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Right: Company Profile Metadata */}
-                <div className="space-y-6">
-                  {/* Description Box */}
-                  <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 space-y-4">
-                    <h3 className="font-bold text-white flex items-center gap-2">
-                      <Briefcase className="w-5 h-5 text-cyan-400" />
-                      Company Overview
-                    </h3>
-                    <p className="text-slate-400 text-xs leading-relaxed font-light line-clamp-6">
-                      {profile.description}
-                    </p>
-                    <div className="divide-y divide-slate-800 text-sm">
-                      <div className="py-2 flex justify-between">
-                        <span className="text-slate-500">CEO</span>
-                        <span className="text-white font-medium">{profile.ceo}</span>
-                      </div>
-                      <div className="py-2 flex justify-between">
-                        <span className="text-slate-500">Employees</span>
-                        <span className="text-white font-medium">{profile.employees?.toLocaleString()}</span>
-                      </div>
-                      <div className="py-2 flex justify-between">
-                        <span className="text-slate-500">Market Cap</span>
-                        <span className="text-white font-medium">{formatCurrency(quote.marketCap)}</span>
-                      </div>
-                      <div className="py-2 flex justify-between">
-                        <span className="text-slate-500">Industry</span>
-                        <span className="text-white font-medium text-right line-clamp-1 max-w-[180px]">{profile.industry}</span>
-                      </div>
-                      {profile.website && (
-                        <div className="py-2 flex justify-between">
-                          <span className="text-slate-500">Website</span>
-                          <a href={profile.website} target="_blank" rel="noreferrer" className="text-cyan-400 hover:underline">
-                            {profile.website.replace('https://', '').replace('www.', '')}
-                          </a>
-                        </div>
+              </div>
+            )}
+
+            {/* 3. TECHNICAL TAB */}
+            {activeTab === 'technical' && (
+              <div className="space-y-6">
+                
+                {/* Stats panel row */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  {[
+                    { label: 'Technical Score', value: `${technicalMetrics.technicalScore}/100`, detail: 'Overall momentum setup' },
+                    { label: 'Relative Strength (RSI)', value: technicalMetrics.rsi.toFixed(1), detail: technicalMetrics.rsi > 70 ? 'Overbought' : technicalMetrics.rsi < 30 ? 'Oversold' : 'Neutral' },
+                    { label: 'Primary Trend', value: technicalMetrics.trendDirection, detail: 'Primary candles direction' },
+                    { label: 'Support / Resistance', value: `$${technicalMetrics.supportLevel.toFixed(1)} / $${technicalMetrics.resistanceLevel.toFixed(1)}`, detail: 'Key support & resistance zones' },
+                  ].map((stat, i) => (
+                    <div key={i} className="p-5 rounded-2xl bg-slate-900/60 border border-slate-850">
+                      <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">{stat.label}</span>
+                      <span className="text-2xl font-extrabold text-white mt-1.5 block">{stat.value}</span>
+                      <span className="text-[10px] text-slate-500 uppercase font-semibold mt-1 block">{stat.detail}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Chart and signals */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Left Column: Historical price chart */}
+                  <div className="lg:col-span-2 bg-slate-900/60 border border-slate-850 rounded-2xl p-6">
+                    <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Historical Daily Prices & Bollinger Bands (1 Year)</h4>
+                    <div className="h-96">
+                      {data.historicalPrices && (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart
+                            data={data.historicalPrices.slice(-120).map((h: any) => ({
+                              date: new Date(h.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                              price: h.close,
+                            }))}
+                            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                          >
+                            <defs>
+                              <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.2}/>
+                                <stop offset="95%" stopColor="#06b6d4" stopOpacity={0}/>
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                            <XAxis dataKey="date" stroke="#64748b" />
+                            <YAxis domain={['auto', 'auto']} stroke="#64748b" />
+                            <Tooltip 
+                              formatter={(value: any) => [`$${Number(value).toFixed(2)}`]}
+                              contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155' }}
+                            />
+                            <Area type="monotone" dataKey="price" name="Close Price" stroke="#06b6d4" strokeWidth={2.5} fillOpacity={1} fill="url(#colorPrice)" />
+                          </AreaChart>
+                        </ResponsiveContainer>
                       )}
                     </div>
                   </div>
 
-                  {/* Competitors List */}
-                  <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 space-y-3">
-                    <h4 className="font-bold text-white text-sm uppercase tracking-wider">Identified Competitors</h4>
-                    <div className="space-y-2">
-                      {companyAnalysis?.competitors?.map((comp: string, idx: number) => (
-                        <div key={idx} className="flex items-center gap-2 p-2.5 rounded-lg bg-slate-800/40 border border-slate-800 text-slate-300 text-sm font-semibold">
-                          <ChevronRight className="w-4 h-4 text-cyan-500" />
-                          {comp}
-                        </div>
-                      )) || <p className="text-xs text-slate-500">No major competitors mapped.</p>}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 2. FINANCIAL ANALYSIS PANEL */}
-            {activeTab === 'financials' && (
-              <div className="space-y-6 animate-fade-in">
-                {/* Score Overview */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  {[
-                    { label: 'Financial Score', value: `${financialMetrics.financialScore}/100`, detail: 'Overall sheet strength', icon: DollarSign },
-                    { label: 'Enterprise Value', value: formatCurrency(financialMetrics.latestValuation.enterpriseValue), detail: 'EV calculation', icon: Activity },
-                    { label: 'P/E Ratio', value: financialMetrics.latestValuation.peRatio > 0 ? `${financialMetrics.latestValuation.peRatio.toFixed(1)}x` : 'N/A', detail: 'Earnings multiple', icon: TrendingUp },
-                    { label: 'PEG Ratio', value: financialMetrics.latestValuation.pegRatio > 0 ? financialMetrics.latestValuation.pegRatio.toFixed(2) : 'N/A', detail: 'Growth-adjusted PE', icon: BarChart2 },
-                  ].map((stat, i) => {
-                    const Icon = stat.icon;
-                    return (
-                      <div key={i} className="p-5 rounded-2xl bg-slate-900/60 border border-slate-850">
-                        <Icon className="w-5 h-5 text-cyan-400 mb-2" />
-                        <span className="text-xs text-slate-500 font-bold block">{stat.label}</span>
-                        <span className="text-2xl font-extrabold text-white mt-1 block">{stat.value}</span>
-                        <span className="text-[10px] text-slate-600 uppercase font-semibold mt-1 block">{stat.detail}</span>
+                  {/* Right Column: AI indicators signal checks */}
+                  <div className="premium-card space-y-4">
+                    <h3 className="text-base font-bold text-white uppercase tracking-wider">AI Technical Analysis</h3>
+                    <div className="space-y-4 text-xs font-light">
+                      <div className="space-y-1">
+                        <span className="font-bold text-cyan-400 uppercase tracking-widest block">Moving Averages</span>
+                        <p className="text-slate-400 leading-relaxed">{technicalAnalysis.trendAnalysis}</p>
                       </div>
-                    );
-                  })}
-                </div>
-
-                {/* Financial Insights by Agent */}
-                <div className="bg-slate-900/60 border border-slate-850 rounded-2xl p-6 space-y-4">
-                  <h3 className="text-lg font-bold text-white">Financial Statement Audit</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-                    <div className="space-y-2">
-                      <h4 className="font-bold text-cyan-400">Balance Sheet & Liquidity</h4>
-                      <p className="text-slate-400 leading-relaxed font-light">{financialAnalysis?.healthSummary}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <h4 className="font-bold text-cyan-400">Growth Profile</h4>
-                      <p className="text-slate-400 leading-relaxed font-light">{financialAnalysis?.growthAnalysis}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <h4 className="font-bold text-cyan-400">Operating Margins</h4>
-                      <p className="text-slate-400 leading-relaxed font-light">{financialAnalysis?.marginProfile}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <h4 className="font-bold text-cyan-400">Valuation Valuation</h4>
-                      <p className="text-slate-400 leading-relaxed font-light">{financialAnalysis?.valuationVerdict}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Annual Statements Charts */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* Revenue vs Income Chart */}
-                  <div className="bg-slate-900/60 border border-slate-850 rounded-2xl p-6">
-                    <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Historical Revenue & Net Income ($B)</h4>
-                    <div className="h-72">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                          data={financialMetrics.snapshots.slice().reverse()}
-                          margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                        >
-                          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                          <XAxis dataKey="year" stroke="#64748b" />
-                          <YAxis tickFormatter={(val) => `$${(val / 1e9).toFixed(0)}B`} stroke="#64748b" />
-                          <Tooltip 
-                            formatter={(value: any) => [`$${(Number(value) / 1e9).toFixed(2)}B`]}
-                            contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155' }}
-                          />
-                          <Legend />
-                          <Bar dataKey="revenue" name="Total Revenue" fill="#06b6d4" radius={[4, 4, 0, 0]} />
-                          <Bar dataKey="netIncome" name="Net Income" fill="#10b981" radius={[4, 4, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-
-                  {/* Margins Trend Line */}
-                  <div className="bg-slate-900/60 border border-slate-850 rounded-2xl p-6">
-                    <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Margin Trends (%)</h4>
-                    <div className="h-72">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart
-                          data={financialMetrics.snapshots.slice().reverse().map((s: any) => ({
-                            year: s.year,
-                            grossMargin: Math.round(s.grossMargin * 1000) / 10,
-                            netMargin: Math.round(s.netMargin * 1000) / 10,
-                          }))}
-                          margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                        >
-                          <defs>
-                            <linearGradient id="colorGross" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.2}/>
-                              <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
-                            </linearGradient>
-                            <linearGradient id="colorNet" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.2}/>
-                              <stop offset="95%" stopColor="#06b6d4" stopOpacity={0}/>
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                          <XAxis dataKey="year" stroke="#64748b" />
-                          <YAxis tickFormatter={(val) => `${val}%`} stroke="#64748b" />
-                          <Tooltip 
-                            formatter={(value: any) => [`${value}%`]}
-                            contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155' }}
-                          />
-                          <Legend />
-                          <Area type="monotone" dataKey="grossMargin" name="Gross Margin" stroke="#8b5cf6" fillOpacity={1} fill="url(#colorGross)" />
-                          <Area type="monotone" dataKey="netMargin" name="Net Margin" stroke="#06b6d4" fillOpacity={1} fill="url(#colorNet)" />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Financial Metric Snapshots Table */}
-                <div className="bg-slate-900/60 border border-slate-850 rounded-2xl overflow-hidden">
-                  <div className="p-6 border-b border-slate-850">
-                    <h4 className="text-sm font-bold text-white uppercase tracking-wider">Annual Metric Snapshots</h4>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm border-collapse divide-y divide-slate-800">
-                      <thead className="bg-slate-900 text-slate-400 font-bold uppercase text-xs tracking-wider">
-                        <tr>
-                          <th className="p-4">Fiscal Year</th>
-                          <th className="p-4">Revenue</th>
-                          <th className="p-4">Net Income</th>
-                          <th className="p-4">Gross Margin</th>
-                          <th className="p-4">Net Margin</th>
-                          <th className="p-4">Current Ratio</th>
-                          <th className="p-4">Debt / Equity</th>
-                          <th className="p-4">ROE</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                        {financialMetrics.snapshots.map((snap: any) => (
-                          <tr key={snap.year} className="hover:bg-slate-900/30 transition">
-                            <td className="p-4 font-bold text-white">{snap.year}</td>
-                            <td className="p-4">{formatCurrency(snap.revenue)}</td>
-                            <td className="p-4">{formatCurrency(snap.netIncome)}</td>
-                            <td className="p-4 font-medium text-purple-400">{formatPercentage(snap.grossMargin)}</td>
-                            <td className="p-4 font-medium text-cyan-400">{formatPercentage(snap.netMargin)}</td>
-                            <td className="p-4">{snap.currentRatio.toFixed(2)}</td>
-                            <td className="p-4">{snap.debtToEquity.toFixed(2)}</td>
-                            <td className="p-4">{formatPercentage(snap.roe)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 3. TECHNICAL ANALYSIS PANEL */}
-            {activeTab === 'technicals' && (
-              <div className="space-y-6">
-                {/* Stats row */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  {[
-                    { label: 'Technical Score', value: `${technicalMetrics.technicalScore}/100`, detail: 'Overall setup power', icon: Activity },
-                    { label: 'Relative Strength (RSI)', value: technicalMetrics.rsi.toFixed(1), detail: technicalMetrics.rsi > 70 ? 'Overbought' : technicalMetrics.rsi < 30 ? 'Oversold' : 'Neutral', icon: TrendingUp },
-                    { label: 'Trend Direction', value: technicalMetrics.trendDirection, detail: 'Primary trend direction', icon: BarChart2 },
-                    { label: 'Support / Resistance', value: `$${technicalMetrics.supportLevel.toFixed(1)} / $${technicalMetrics.resistanceLevel.toFixed(1)}`, detail: 'Key support & resistance', icon: DollarSign },
-                  ].map((stat, i) => {
-                    const Icon = stat.icon;
-                    return (
-                      <div key={i} className="p-5 rounded-2xl bg-slate-900/60 border border-slate-850">
-                        <Icon className="w-5 h-5 text-cyan-400 mb-2" />
-                        <span className="text-xs text-slate-500 font-bold block">{stat.label}</span>
-                        <span className="text-2xl font-extrabold text-white mt-1 block">{stat.value}</span>
-                        <span className="text-[10px] text-slate-600 uppercase font-semibold mt-1 block">{stat.detail}</span>
+                      <div className="space-y-1">
+                        <span className="font-bold text-cyan-400 uppercase tracking-widest block">Momentum Signals</span>
+                        <p className="text-slate-400 leading-relaxed">{technicalAnalysis.momentumAnalysis}</p>
                       </div>
-                    );
-                  })}
-                </div>
-
-                {/* Technical Overview by Agent */}
-                <div className="bg-slate-900/60 border border-slate-850 rounded-2xl p-6 space-y-4">
-                  <h3 className="text-lg font-bold text-white">Technical Analysis Audit</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
-                    <div className="space-y-2">
-                      <h4 className="font-bold text-cyan-400">Moving Averages & Trend</h4>
-                      <p className="text-slate-400 leading-relaxed font-light">{technicalAnalysis?.trendAnalysis}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <h4 className="font-bold text-cyan-400">Momentum Oscillators</h4>
-                      <p className="text-slate-400 leading-relaxed font-light">{technicalAnalysis?.momentumAnalysis}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <h4 className="font-bold text-cyan-400">Support & Resistance Zones</h4>
-                      <p className="text-slate-400 leading-relaxed font-light">{technicalAnalysis?.supportResistanceSummary}</p>
                     </div>
                   </div>
                 </div>
 
-                {/* Technical charting (price and moving averages) */}
-                {data.historicalPrices && (
-                  <div className="bg-slate-900/60 border border-slate-850 rounded-2xl p-6">
-                    <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Historical Daily Prices & Bollinger Bands (1 Year)</h4>
-                    <div className="h-96">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart
-                          data={data.historicalPrices.slice(-120).map((h: any) => ({
-                            date: new Date(h.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-                            price: h.close,
-                            high: h.high,
-                            low: h.low,
-                            volume: h.volume,
-                          }))}
-                          margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                        >
-                          <defs>
-                            <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.2}/>
-                              <stop offset="95%" stopColor="#06b6d4" stopOpacity={0}/>
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                          <XAxis dataKey="date" stroke="#64748b" />
-                          <YAxis domain={['auto', 'auto']} stroke="#64748b" />
-                          <Tooltip 
-                            formatter={(value: any) => [`$${Number(value).toFixed(2)}`]}
-                            contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155' }}
-                          />
-                          <Area type="monotone" dataKey="price" name="Close Price" stroke="#06b6d4" strokeWidth={2} fillOpacity={1} fill="url(#colorPrice)" />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                )}
               </div>
             )}
 
-            {/* 4. NEWS & SENTIMENT PANEL */}
+            {/* 4. NEWS TAB */}
             {activeTab === 'news' && (
               <div className="space-y-6">
-                {/* News summaries */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {/* Left Sentiment Gauge */}
-                  <div className="bg-slate-900/60 border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-center space-y-4 text-center">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">News Sentiment</span>
-                    <CircularProgress 
-                      value={newsAnalysis.sentimentScore} 
-                      colorClass={newsAnalysis.overallSentiment === 'POSITIVE' ? 'text-emerald-400' : 'text-slate-400'} 
-                    />
-                    <div className="space-y-1">
-                      <span className={`inline-flex font-bold text-lg ${
-                        newsAnalysis.overallSentiment === 'POSITIVE' ? 'text-emerald-400' : 'text-slate-400'
-                      }`}>
-                        {newsAnalysis.overallSentiment} Sentiment
-                      </span>
-                      <p className="text-xs text-slate-500">Based on recent corporate headlines</p>
-                    </div>
+                
+                {/* News details summary card */}
+                <div className="premium-card grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="md:col-span-2 space-y-3">
+                    <h3 className="text-lg font-bold text-white">Sentiment Summary</h3>
+                    <p className="text-slate-400 text-xs font-light leading-relaxed">{newsAnalysis.aiSummary}</p>
                   </div>
-
-                  {/* Right Summaries */}
-                  <div className="lg:col-span-2 bg-slate-900/60 border border-slate-850 rounded-2xl p-6 space-y-4">
-                    <h3 className="text-lg font-bold text-white">Sentiment Synthesis</h3>
-                    <p className="text-slate-400 text-sm leading-relaxed font-light">{newsAnalysis.aiSummary}</p>
-                    
-                    <div className="space-y-2 pt-2">
-                      <h4 className="font-bold text-white text-xs uppercase tracking-wider">Major Recent Developments</h4>
-                      <div className="space-y-2">
-                        {newsAnalysis.majorRecentEvents.map((evt: string, idx: number) => (
-                          <div key={idx} className="flex gap-2 text-sm text-slate-300">
-                            <span className="text-cyan-400 font-bold">•</span>
-                            <span className="font-light">{evt}</span>
-                          </div>
-                        ))}
-                      </div>
+                  <div className="space-y-3">
+                    <h3 className="text-lg font-bold text-white">Recent Developments</h3>
+                    <div className="space-y-2">
+                      {newsAnalysis.majorRecentEvents.map((evt: string, idx: number) => (
+                        <div key={idx} className="flex gap-2 text-xs text-slate-355 font-light">
+                          <span className="text-cyan-400 font-bold">•</span>
+                          <span>{evt}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
 
-                {/* News Cards Grid */}
-                <div className="space-y-4">
-                  <h4 className="font-bold text-white text-sm uppercase tracking-wider">Scraped Headline Feed</h4>
+                {/* News Headline grid */}
+                <div className="space-y-4 select-none">
+                  <h4 className="font-bold text-white text-xs uppercase tracking-wider">Headline News Feed</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {data.newsArticles?.map((item: any, idx: number) => (
                       <a
@@ -702,37 +663,40 @@ export default function DashboardPage() {
                         href={item.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-5 rounded-2xl bg-slate-900/40 hover:bg-slate-900/80 border border-slate-800/80 hover:border-slate-700/60 transition group flex flex-col justify-between"
+                        className="p-5 rounded-2xl bg-slate-900/40 hover:bg-slate-900/85 border border-slate-800/80 hover:border-slate-700/60 transition group flex flex-col justify-between"
                       >
                         <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest">{item.source}</span>
-                            <span className="text-[10px] text-slate-500">
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
+                            <span className="text-cyan-400 uppercase tracking-widest">{item.source}</span>
+                            <span className="text-slate-500">
                               {new Date(item.publishedDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
                             </span>
                           </div>
                           <h5 className="font-bold text-white group-hover:text-cyan-400 transition text-sm leading-relaxed line-clamp-2">
-                            {item.headline}
+                            {item.title}
                           </h5>
-                          <p className="text-slate-400 text-xs font-light line-clamp-2 leading-relaxed">
-                            {item.summary}
-                          </p>
+                          {item.summary && (
+                            <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed font-light mt-1">
+                              {item.summary}
+                            </p>
+                          )}
                         </div>
-                        <span className="text-[10px] text-cyan-500 font-semibold group-hover:underline mt-4 block">Read article →</span>
                       </a>
-                    )) || <p className="text-slate-500">No news feeds found.</p>}
+                    )) || <p className="text-xs text-slate-500">No news articles found in Yahoo cache.</p>}
                   </div>
                 </div>
+
               </div>
             )}
 
-            {/* 5. RISK ASSESSMENT PANEL */}
-            {activeTab === 'risks' && (
+            {/* 5. RISK TAB */}
+            {activeTab === 'risk' && (
               <div className="space-y-6">
-                {/* Risk Overview cards */}
+                
+                {/* Risk Gauge Header */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   {/* Gauge */}
-                  <div className="bg-slate-900/60 border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-center space-y-4 text-center">
+                  <div className="premium-card flex flex-col items-center justify-center space-y-4 text-center">
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Enterprise Risk Index</span>
                     <CircularProgress 
                       value={riskAnalysis.riskScore} 
@@ -744,47 +708,234 @@ export default function DashboardPage() {
                       }`}>
                         {riskAnalysis.riskLevel} Risk Level
                       </span>
-                      <p className="text-xs text-slate-500">Audit of multi-domain exposures</p>
                     </div>
                   </div>
 
-                  {/* Risks explanations */}
-                  <div className="lg:col-span-2 bg-slate-900/60 border border-slate-850 rounded-2xl p-6 space-y-4 divide-y divide-slate-800">
-                    <div className="pb-4 space-y-2">
-                      <h4 className="font-bold text-slate-200 text-sm flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-amber-500" />
+                  {/* Radar Chart */}
+                  <div className="bg-slate-900/60 border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-center">
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Risk Domain Breakdown</span>
+                    <div className="w-full h-64 flex justify-center items-center">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <RadarChart cx="50%" cy="50%" outerRadius="70%" data={riskRadarData}>
+                          <PolarGrid stroke="#1e293b" />
+                          <PolarAngleAxis dataKey="subject" stroke="#64748b" tick={{ fontSize: 10 }} />
+                          <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#334155" />
+                          <Radar name="Risk Index" dataKey="A" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.15} />
+                        </RadarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  {/* Risks explanations list */}
+                  <div className="premium-card space-y-4 divide-y divide-slate-800/80">
+                    <div className="pb-3 space-y-1">
+                      <h4 className="font-bold text-slate-200 text-xs flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
                         Financial Risk Exposure
                       </h4>
-                      <p className="text-slate-400 text-sm font-light leading-relaxed">{riskAnalysis.financialRisk}</p>
+                      <p className="text-slate-400 text-xs font-light leading-relaxed">{riskAnalysis.financialRisk}</p>
                     </div>
 
-                    <div className="py-4 space-y-2">
-                      <h4 className="font-bold text-slate-200 text-sm flex items-center gap-2">
-                        <Globe className="w-4 h-4 text-cyan-500" />
+                    <div className="py-3 space-y-1">
+                      <h4 className="font-bold text-slate-200 text-xs flex items-center gap-1.5">
+                        <Globe className="w-3.5 h-3.5 text-cyan-500" />
                         Macroeconomic Exposure
                       </h4>
-                      <p className="text-slate-400 text-sm font-light leading-relaxed">{riskAnalysis.macroRisk}</p>
+                      <p className="text-slate-400 text-xs font-light leading-relaxed">{riskAnalysis.macroRisk}</p>
                     </div>
 
-                    <div className="py-4 space-y-2">
-                      <h4 className="font-bold text-slate-200 text-sm flex items-center gap-2">
-                        <Users className="w-4 h-4 text-purple-500" />
+                    <div className="pt-3 space-y-1">
+                      <h4 className="font-bold text-slate-200 text-xs flex items-center gap-1.5">
+                        <Users className="w-3.5 h-3.5 text-purple-500" />
                         Industry & Competitive Exposure
                       </h4>
-                      <p className="text-slate-400 text-sm font-light leading-relaxed">{riskAnalysis.industryRisk}</p>
+                      <p className="text-slate-400 text-xs font-light leading-relaxed">{riskAnalysis.industryRisk}</p>
                     </div>
+                  </div>
 
-                    <div className="pt-4 space-y-2">
-                      <h4 className="font-bold text-slate-200 text-sm flex items-center gap-2">
-                        <Activity className="w-4 h-4 text-emerald-500" />
-                        Execution & Supply Chain Exposure
-                      </h4>
-                      <p className="text-slate-400 text-sm font-light leading-relaxed">{riskAnalysis.executionRisk}</p>
+                </div>
+
+              </div>
+            )}
+
+            {/* 6. AI REASONING TAB */}
+            {activeTab === 'reasoning' && (
+              <div className="space-y-6">
+                
+                {/* Workflow Visualization */}
+                <div className="premium-card space-y-4">
+                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Layers className="w-5 h-5 text-cyan-400" />
+                    Agent Orchestrator Node Progress
+                  </h3>
+                  
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-9 gap-4 text-center select-none text-[10px] font-bold font-mono">
+                    {[
+                      { step: '1. INPUT', desc: 'Ticker Check', active: true },
+                      { step: '2. SNAPSHOT', desc: 'Metadata scrape', active: true },
+                      { step: '3. FINANCIALS', desc: 'Statement load', active: true },
+                      { step: '4. RATIOS', desc: 'Calculators', active: true },
+                      { step: '5. TECHNICALS', desc: 'Chart candles', active: true },
+                      { step: '6. SENTIMENT', desc: 'Headline flows', active: true },
+                      { step: '7. RISKS', desc: 'Domain analysis', active: true },
+                      { step: '8. WEIGHTS', desc: 'Normalization', active: true },
+                      { step: '9. DECISION', desc: 'Unified synthesis', active: true },
+                    ].map((node, i) => (
+                      <div key={i} className="p-3 bg-slate-900 border border-slate-800 rounded-xl space-y-1">
+                        <span className="text-cyan-400 block">{node.step}</span>
+                        <span className="text-white block">{node.desc}</span>
+                        <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mt-1" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Evidence values */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Thesis box */}
+                  <div className="lg:col-span-2 premium-card space-y-4">
+                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-purple-400" />
+                      Final Investment Recommendation Thesis
+                    </h3>
+                    <p className="text-slate-350 text-sm font-light leading-relaxed">{decision.thesis}</p>
+                  </div>
+
+                  {/* Weighted Scores cards */}
+                  <div className="premium-card space-y-4">
+                    <h3 className="text-base font-bold text-white uppercase tracking-wider">Weighted Evidence Scores</h3>
+                    <div className="space-y-3.5 text-xs">
+                      {[
+                        { name: 'Financial Score Weight', score: decision.financialScore || financialMetrics.financialScore || 50 },
+                        { name: 'Technical Score Weight', score: decision.technicalScore || technicalMetrics.technicalScore || 50 },
+                        { name: 'News Sentiment Weight', score: decision.newsScore || newsAnalysis.sentimentScore || 50 },
+                        { name: 'Risk Mitigation Weight', score: decision.riskScore || 100 - riskAnalysis.riskScore || 50 },
+                      ].map((item, idx) => (
+                        <div key={idx} className="space-y-1 select-none">
+                          <div className="flex justify-between font-semibold">
+                            <span className="text-slate-400">{item.name}</span>
+                            <span className="text-white font-bold">{item.score}%</span>
+                          </div>
+                          <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                            <div className="h-full bg-cyan-400 rounded-full" style={{ width: `${item.score}%` }} />
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
+
               </div>
             )}
+
+            {/* 7. INVESTMENT REPORT TAB */}
+            {activeTab === 'report' && (
+              <div className="space-y-6">
+                
+                {/* Print and Export controls */}
+                <div className="premium-card flex flex-wrap gap-3 items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Aggregated Report Terminal</h3>
+                    <p className="text-xs text-slate-500 mt-1 font-light">Compile full print layouts or export unstructured data values directly.</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={handleExportJSON}
+                      className="flex items-center gap-1.5 px-4 py-2 border border-slate-800 hover:bg-slate-900 rounded-xl text-xs font-bold text-slate-350 hover:text-white transition cursor-pointer"
+                    >
+                      <Database className="w-3.5 h-3.5" />
+                      Export JSON
+                    </button>
+                    <button
+                      onClick={handlePrint}
+                      className="flex items-center gap-1.5 px-4 py-2 border border-slate-800 hover:bg-slate-900 rounded-xl text-xs font-bold text-slate-350 hover:text-white transition cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      Print Layout
+                    </button>
+                    <button
+                      onClick={handleExportPDF}
+                      className="flex items-center gap-1.5 px-5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold rounded-xl transition text-xs shadow-lg shadow-cyan-500/20 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download PDF
+                    </button>
+                  </div>
+                </div>
+
+                {/* Printable Aggregated Report Document */}
+                <div className="premium-card border-slate-800 bg-slate-900/20 space-y-8 p-10 max-w-4xl mx-auto border" id="printable-report">
+                  
+                  {/* Logo / Header block */}
+                  <div className="flex justify-between items-start border-b border-slate-800 pb-6">
+                    <div>
+                      <span className="text-[10px] text-cyan-400 font-bold uppercase tracking-widest block mb-1.5">Institutional Equity Research</span>
+                      <h2 className="text-3xl font-black text-white">{profile.name} ({tickerStr})</h2>
+                      <span className="text-xs text-slate-500 font-medium">{profile.sector} • {profile.industry}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs text-slate-500 block">Report Compiled On</span>
+                      <span className="text-sm font-bold text-white">{new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+                    </div>
+                  </div>
+
+                  {/* Recommendation Thesis */}
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2">1. Executive Summary Recommendation</h4>
+                    <div className="flex items-center gap-4">
+                      <div className={`text-base font-black px-4 py-1.5 rounded-lg border uppercase ${
+                        isInvest ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                      }`}>
+                        {decision.recommendation}
+                      </div>
+                      <p className="text-slate-300 text-sm font-light leading-relaxed">{decision.thesis}</p>
+                    </div>
+                  </div>
+
+                  {/* Company Profile overview */}
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2">2. Business Profile Moats</h4>
+                    <p className="text-slate-400 text-xs font-light leading-relaxed">{companyAnalysis.overview || profile.summary}</p>
+                  </div>
+
+                  {/* Financial audits */}
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2">3. Financial Audit Summary</h4>
+                    <p className="text-slate-400 text-xs font-light leading-relaxed">{financialAnalysis.healthSummary} {financialAnalysis.marginProfile}</p>
+                  </div>
+
+                  {/* Technical signals summary */}
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2">4. Technical Signals Audit</h4>
+                    <p className="text-slate-400 text-xs font-light leading-relaxed">{technicalAnalysis.trendAnalysis} {technicalAnalysis.momentumAnalysis}</p>
+                  </div>
+
+                  {/* Risk audit explanations */}
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2">5. Risk & Regulatory Exposures</h4>
+                    <div className="grid grid-cols-2 gap-4 text-xs font-light">
+                      <div>
+                        <strong className="text-white block mb-1">Financial Risk:</strong>
+                        <span className="text-slate-400">{riskAnalysis.financialRisk}</span>
+                      </div>
+                      <div>
+                        <strong className="text-white block mb-1">Macro Risk:</strong>
+                        <span className="text-slate-400">{riskAnalysis.macroRisk}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* References & Disclaimers */}
+                  <div className="pt-6 border-t border-slate-800 text-[10px] text-slate-500 font-light space-y-1">
+                    <p>Sources: Yahoo Finance Fundamentals API, SEC Edgar filings index query.</p>
+                    <p>Disclaimer: This report is compiled algorithmically via sequential multi-agent state analysis. It does not represent formal financial advising or regulatory endorsement.</p>
+                  </div>
+
+                </div>
+
+              </div>
+            )}
+
           </motion.div>
         </AnimatePresence>
       </div>
